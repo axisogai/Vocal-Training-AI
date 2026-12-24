@@ -1,33 +1,29 @@
 # Vocal Training AI
 
-Plataforma inteligente de treinamento, análise e desenvolvimento vocal.
+Aplicativo inteligente de treinamento, análise e desenvolvimento vocal.
 
 ## Diretrizes
 - Primeira plataforma: Android; Windows e iOS em etapas futuras.
 - Processamento híbrido, priorizando análise local em tempo real.
-- Android: Kotlin/Jetpack Compose; núcleo de áudio C++/Oboe.
+- Android: Kotlin + Jetpack Compose; núcleo de áudio C++/Oboe.
 - IA especializada para análise vocal e IA generativa para orientação.
 - Gravações privadas por padrão; uso em treinamento somente com autorização.
 
 ## Estrutura
-- `android/`: aplicativo Android.
-- `audio-engine/`: motor de áudio independente da interface.
-- `ai-models/`: treinamento, avaliação e inferência de modelos.
-- `backend/`: APIs e serviços em nuvem.
-- `docs/`: especificações e decisões técnicas.
+- `android/app/`: aplicativo Android e protótipo de áudio.
+- `android/app/src/main/cpp/`: motor de áudio nativo e integração Oboe/JNI.
+- `docs/`: especificações, decisões, protótipos e testes.
 - `development/prints/`: capturas de tela e evidências de testes.
 - `development/materials/`: pesquisas, referências, datasets e licenças.
-- `development/prototypes/`: experimentos.
-- `tests/`: testes e validação.
-- `tools/`: ferramentas auxiliares.
+- `audio-engine/`, `ai-models/`, `backend/`: módulos planejados para extração conforme evolução.
 
-Estado: repositório inicial de planejamento; nenhum módulo de produção implementado.
+## Estado atual
+A base Android do Protótipo 01 foi adicionada: captura nativa Oboe, métricas de nível, estimativa experimental de F0, apresentação em Compose e testes unitários de conversão de frequência em nota. A compilação CI e os testes em dispositivo ainda estão pendentes; não considerar o protótipo validado.
 
-## Engenharia — próximos documentos
-- Estado atual: `docs/PROJECT_STATUS.md`
-- Arquitetura e contratos: `docs/architecture/`
-- Decisões arquiteturais (ADRs): `docs/architecture/decisions/`
-- Protótipo 01: `docs/prototypes/PROTOTYPE-01-ANDROID-AUDIO.md`
-- Plano de testes de áudio: `docs/testing/audio/AUDIO_TEST_PLAN.md`
-
-O primeiro protótipo valida captura e análise de pitch. Classificação de técnicas vocais e avaliação completa ficam para fases posteriores.
+## Documentos
+- [Estado do projeto](docs/PROJECT_STATUS.md)
+- [Especificação mestre](docs/project/MASTER_SPECIFICATION.md)
+- [Arquitetura](docs/architecture/SYSTEM_ARCHITECTURE.md)
+- [Protótipo 01](docs/prototypes/PROTOTYPE-01-ANDROID-AUDIO.md)
+- [Plano de testes de áudio](docs/testing/audio/AUDIO_TEST_PLAN.md)
+- [Política de datasets](docs/ai/DATASET_POLICY.md)
