@@ -3,13 +3,15 @@
 ## Objetivo
 Validar a captura de voz e a estimativa inicial de frequência fundamental (F0) em condições reais. Este roteiro complementa os testes automatizados; não substitui avaliação acústica especializada.
 
-## Preparação
-- [ ] Baixar o artefato `vocal-training-ai-debug.zip` da execução CI #47.
-- [ ] Extrair e instalar `app-debug.apk`.
-- [ ] Registrar modelo do aparelho, versão Android, versão do app e microfone utilizado.
-- [ ] Fazer o teste em ambiente relativamente silencioso.
-- [ ] Posicionar o aparelho a uma distância confortável e constante.
-- [ ] Conceder permissão de microfone somente quando solicitada.
+## Preparação e instalação
+- [ ] Abrir a [execução CI #64 aprovada](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51621701161).
+- [ ] Na seção **Artifacts**, baixar `vocal-training-ai-debug`.
+- [ ] Extrair o ZIP e instalar `app-debug.apk`.
+- [ ] Registrar modelo do aparelho, versão Android, versão/build do app e rota de microfone utilizada (integrado ou externo).
+- [ ] Fazer o teste em ambiente relativamente silencioso, com o aparelho em posição e distância constantes.
+- [ ] Conceder permissão de microfone quando solicitada.
+
+> O APK é uma compilação de depuração. A CI aprovada confirma testes automatizados e compilação, mas não valida a precisão da análise com voz real.
 
 ## Testes funcionais
 - [ ] O app abre sem falhar.
@@ -19,6 +21,7 @@ Validar a captura de voz e a estimativa inicial de frequência fundamental (F0) 
 - [ ] É possível iniciar uma nova sessão após parar a anterior.
 - [ ] Ao alternar para outro app e retornar, o estado permanece coerente e não há captura órfã.
 - [ ] Negar a permissão não causa encerramento inesperado; o app informa como habilitá-la.
+- [ ] Bloquear/desbloquear a tela e retornar ao app não deixa a captura em estado inconsistente.
 
 ## Testes vocais
 Não force extensão, volume ou duração. Use notas confortáveis e interrompa se houver desconforto.
@@ -41,14 +44,14 @@ Não force extensão, volume ou duração. Use notas confortáveis e interrompa 
 
 ## Registro de cada ocorrência
 Anotar:
+- Modelo do aparelho, versão Android e build do app.
 - Etapa do teste e comportamento observado.
-- Nota aproximada pretendida, se conhecida.
-- Se a emissão era sustentada, vibrato, glissando ou pausa.
+- Nota aproximada pretendida, se conhecida (notação por letras, ex.: A3, C4, F#4).
+- Tipo de emissão: sustentada, vibrato, glissando, pausa ou ataque.
 - Duração e frequência da ocorrência.
-- Se ocorreu uma vez ou repetidamente.
-- Se o problema desapareceu ao reiniciar a análise.
+- Se ocorreu uma vez ou repetidamente e se desapareceu ao reiniciar a análise.
 
-Se possível, enviar uma gravação de tela e uma gravação de áudio de referência feitas com consentimento. Não compartilhar gravações de terceiros sem autorização.
+Se possível, enviar gravação de tela e áudio de referência feitos pelo próprio usuário. O envio de áudio é opcional; não compartilhar gravações de terceiros sem autorização. Não incluir áudio privado em issues públicas do repositório.
 
 ## Critério de conclusão
 A etapa só pode ser considerada validada após:
