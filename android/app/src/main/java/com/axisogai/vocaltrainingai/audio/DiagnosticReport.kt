@@ -44,7 +44,7 @@ class DiagnosticReport {
         root.put("app", JSONObject()
             .put("id", context.packageName)
             .put("version_name", packageInfo.versionName ?: "unknown")
-            .put("version_code", packageInfo.longVersionCode))
+            .put("version_code", packageInfo.versionCode.toLong()))
         root.put("device", JSONObject()
             .put("manufacturer", Build.MANUFACTURER)
             .put("model", Build.MODEL)
