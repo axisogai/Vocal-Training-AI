@@ -361,7 +361,7 @@ void checkThresholdSweepAcrossNoiseLevels() {
                       << " pitch_accepted=" << accepted
                       << " f0_hz=" << result.f0Hz
                       << " confidence=" << result.confidence
-                      << " candidate_score=" << result.candidateScore << "\\n";
+                      << " candidate_score=" << result.candidateScore << "\n";
         }
     }
 }
