@@ -366,6 +366,46 @@ void checkThresholdSweepAcrossNoiseLevels() {
     }
 }
 
+void checkNoiseOnlyThresholdSweep() {
+    constexpr int count = 4096;
+    constexpr float thresholds[] = {0.10f, 0.15f, 0.20f, 0.25f};
+    constexpr float amplitudes[] = {0.05f, 0.15f, 0.30f, 0.50f, 0.75f};
+    constexpr uint32_t seeds[] = {
+        0x12345678u, 0xA341316Cu, 0xC8013EA4u, 0xAD90777Du,
+        0x7E95761Eu, 0xD1B54A35u, 0x94D049BBu, 0x369DEA0Fu
+    };
+
+    for (const float amplitude : amplitudes) {
+        for (const float threshold : thresholds) {
+            int accepted = 0;
+            float highestConfidence = 0.0f;
+            for (uint32_t seed : seeds) {
+                std::vector<float> samples(static_cast<size_t>(count));
+                uint32_t state = seed;
+                for (float& sample : samples) {
+                    state = state * 1664525u + 1013904223u;
+                    const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                                       static_cast<float>(0x01000000u);
+                    sample = (unit * 2.0f - 1.0f) * amplitude;
+                }
+                const auto result = PitchDetector::analyzeWithThreshold(
+                    samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate, threshold);
+                if (result.f0Hz > 0.0f) {
+                    ++accepted;
+                    highestConfidence = std::max(highestConfidence, result.confidence);
+                } else {
+                    assert(result.confidence == 0.0f);
+                }
+            }
+            std::cout << "YIN noise_only_amplitude=" << amplitude
+                      << " threshold=" << threshold
+                      << " false_pitch_accepts=" << accepted
+                      << " seeds=" << std::size(seeds)
+                      << " highest_confidence=" << highestConfidence << "\n";
+        }
+    }
+}
+
 void checkNoiseDoesNotLookHighlyConfident() {
     constexpr int count = 4096;
     std::vector<float> samples(static_cast<size_t>(count));
@@ -412,6 +452,7 @@ int main() {
     checkShortGlissandoWindow();
     checkThresholdSweepDiagnostics();
     checkThresholdSweepAcrossNoiseLevels();
+    checkNoiseOnlyThresholdSweep();
     checkNoiseDoesNotLookHighlyConfident();
 
     std::vector<float> silence(4096, 0.0f);
