@@ -7,4 +7,5 @@ add_executable(pitch_detector_test
     ../../android/app/src/main/cpp/pitch_detector.cpp
 )
 target_compile_features(pitch_detector_test PRIVATE cxx_std_20)
+target_include_directories(pitch_detector_test PRIVATE ../../android/app/src/main/cpp)
 add_test(NAME pitch_detector_test COMMAND pitch_detector_test)
