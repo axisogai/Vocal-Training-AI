@@ -10,7 +10,7 @@ object NativeAudio {
     init { System.loadLibrary("vocal_audio") }
     external fun start(): Boolean
     external fun stop()
-    private external fun snapshotNative(): FloatArray
+    private external fun readSnapshotNative(): FloatArray
 
     fun snapshot(): AudioSnapshot {
         val v = readSnapshotNative()
