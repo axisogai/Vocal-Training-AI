@@ -39,6 +39,12 @@ bool AudioEngine::start() {
     channelCount_.store(input_->getChannelCount());
     writeIndex_.store(0);
     readIndex_.store(0);
+    callbackCount_.store(0);
+    framesCaptured_.store(0);
+    framesDropped_.store(0);
+    analysisCount_.store(0);
+    lastAnalysisMicros_.store(0);
+    maxAnalysisMicros_.store(0);
     running_.store(true);
 
     worker_ = std::thread(&AudioEngine::analysisLoop, this);
@@ -64,7 +70,9 @@ AudioEngine::Snapshot AudioEngine::snapshot() const {
     return {
         rmsDbfs_.load(), peakDbfs_.load(), f0Hz_.load(), cents_.load(),
         confidence_.load(), sampleRate_.load(), channelCount_.load(),
-        clipping_.load(), running_.load()
+        clipping_.load(), running_.load(),
+        callbackCount_.load(), framesCaptured_.load(), framesDropped_.load(),
+        analysisCount_.load(), lastAnalysisMicros_.load(), maxAnalysisMicros_.load()
     };
 }
 
@@ -104,6 +112,9 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
     clipping_.store(clipped, std::memory_order_relaxed);
 
     // When the consumer falls behind, drop input instead of overwriting unread samples.
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    framesCaptured_.fetch_add(acceptedFrames, std::memory_order_relaxed);
+    framesDropped_.fetch_add(static_cast<uint64_t>(numFrames) - acceptedFrames, std::memory_order_relaxed);
     writeIndex_.store(write + acceptedFrames, std::memory_order_release);
     return oboe::DataCallbackResult::Continue;
 }
@@ -132,8 +143,18 @@ void AudioEngine::analysisLoop() {
 }
 
 void AudioEngine::analyzeWindow(const float* samples, uint32_t count, int32_t rate) {
+    const auto started = std::chrono::steady_clock::now();
     const auto estimate = PitchDetector::analyze(samples, count, rate);
+    const auto finished = std::chrono::steady_clock::now();
+    const auto elapsed = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::microseconds>(finished - started).count());
+
     f0Hz_.store(estimate.f0Hz);
     cents_.store(estimate.cents);
     confidence_.store(estimate.confidence);
+    lastAnalysisMicros_.store(elapsed, std::memory_order_relaxed);
+    uint64_t previousMax = maxAnalysisMicros_.load(std::memory_order_relaxed);
+    while (elapsed > previousMax &&
+           !maxAnalysisMicros_.compare_exchange_weak(previousMax, elapsed, std::memory_order_relaxed)) {}
+    analysisCount_.fetch_add(1, std::memory_order_relaxed);
 }
