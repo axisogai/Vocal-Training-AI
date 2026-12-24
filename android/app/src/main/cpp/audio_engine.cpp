@@ -1,4 +1,5 @@
 #include "audio_engine.h"
+#include "pitch_detector.h"
 
 #include <algorithm>
 #include <cmath>
@@ -134,57 +135,8 @@ void AudioEngine::analysisLoop() {
 }
 
 void AudioEngine::analyzeWindow(const float* samples, uint32_t count, int32_t rate) {
-    if (rate <= 0 || count < 512) return;
-
-    float mean = 0.0f;
-    for (uint32_t i = 0; i < count; ++i) mean += samples[i];
-    mean /= static_cast<float>(count);
-
-    float energy = 0.0f;
-    for (uint32_t i = 0; i < count; ++i) {
-        const float value = samples[i] - mean;
-        energy += value * value;
-    }
-    if (energy / static_cast<float>(count) < 1.0e-7f) {
-        f0Hz_.store(0.0f);
-        confidence_.store(0.0f);
-        return;
-    }
-
-    const int minLag = std::max(2, static_cast<int>(rate / kMaxFrequency));
-    const int maxLag = std::min(static_cast<int>(count / 2), static_cast<int>(rate / kMinFrequency));
-    float bestCorrelation = 0.0f;
-    int bestLag = 0;
-
-    for (int lag = minLag; lag <= maxLag; ++lag) {
-        float correlation = 0.0f;
-        float leftEnergy = 0.0f;
-        float rightEnergy = 0.0f;
-        for (uint32_t i = 0; i < count - static_cast<uint32_t>(lag); ++i) {
-            const float a = samples[i] - mean;
-            const float b = samples[i + static_cast<uint32_t>(lag)] - mean;
-            correlation += a * b;
-            leftEnergy += a * a;
-            rightEnergy += b * b;
-        }
-        const float denominator = std::sqrt(leftEnergy * rightEnergy) + kFloor;
-        correlation /= denominator;
-        if (correlation > bestCorrelation) {
-            bestCorrelation = correlation;
-            bestLag = lag;
-        }
-    }
-
-    if (bestLag == 0 || bestCorrelation < 0.55f) {
-        f0Hz_.store(0.0f);
-        confidence_.store(std::max(0.0f, bestCorrelation));
-        return;
-    }
-
-    const float frequency = static_cast<float>(rate) / static_cast<float>(bestLag);
-    const float midi = 69.0f + 12.0f * std::log2(frequency / 440.0f);
-    const float nearestMidi = std::round(midi);
-    f0Hz_.store(frequency);
-    cents_.store((midi - nearestMidi) * 100.0f);
-    confidence_.store(std::clamp(bestCorrelation, 0.0f, 1.0f));
+    const auto estimate = PitchDetector::analyze(samples, count, rate);
+    f0Hz_.store(estimate.f0Hz);
+    cents_.store(estimate.cents);
+    confidence_.store(estimate.confidence);
 }
