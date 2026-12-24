@@ -32,6 +32,18 @@ void checkFrequency(float expectedHz) {
     assert(result.confidence >= 0.55f);
 }
 
+void checkFrequencyAtRate(float expectedHz, int sampleRate) {
+    const auto samples = sine(expectedHz, sampleRate, 4096);
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), sampleRate);
+    if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 2.0f) {
+        std::cerr << "At " << sampleRate << " Hz sample rate, expected "
+                  << expectedHz << " Hz, got " << result.f0Hz << " Hz\\n";
+        std::abort();
+    }
+    assert(result.confidence >= 0.55f);
+}
+
 void checkHarmonicFrequency(float expectedHz) {
     constexpr int count = 2048;
     std::vector<float> samples(static_cast<size_t>(count));
@@ -148,6 +160,12 @@ int main() {
     checkFrequency(880.0f);
     checkFrequency(1000.0f);
     checkFrequency(70.0f);
+    // Verify pitch estimation across common Android input sample rates.
+    for (const int rate : {44100, 48000, 96000}) {
+        checkFrequencyAtRate(110.0f, rate);
+        checkFrequencyAtRate(220.0f, rate);
+        checkFrequencyAtRate(440.0f, rate);
+    }
     checkHarmonicFrequency(220.0f);
     checkAmplitudeEnvelope();
     checkAttackAndDecay();
