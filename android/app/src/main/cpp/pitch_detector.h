@@ -7,6 +7,8 @@ struct PitchEstimate {
     float cents = 0.0f;
     float confidence = 0.0f;
     float candidateScore = 0.0f;
+    // Mean-removed RMS of the exact input window analyzed by YIN (full-scale = 1.0).
+    float windowRms = 0.0f;
 };
 
 class PitchDetector final {
