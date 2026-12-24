@@ -135,6 +135,41 @@ void checkVibratoWindow() {
     assert(std::abs(result.f0Hz - centerHz) < 8.0f);
 }
 
+
+void checkDcOffsetAndLowAmplitude() {
+    constexpr int count = 4096;
+    constexpr float expectedHz = 220.0f;
+    constexpr float amplitude = 0.18f;
+    constexpr float dcOffset = 0.30f;
+    std::vector<float> samples(static_cast<size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        samples[static_cast<size_t>(i)] = dcOffset + amplitude *
+            std::sin(2.0f * kPi * expectedHz * static_cast<float>(i) /
+                     static_cast<float>(kSampleRate));
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    assert(result.f0Hz > 0.0f);
+    assert(std::abs(result.f0Hz - expectedHz) < 3.0f);
+    assert(result.confidence >= 0.55f);
+}
+
+void checkInvalidInputReturnsNoPitch() {
+    const auto nullResult = PitchDetector::analyze(nullptr, 4096, kSampleRate);
+    assert(nullResult.f0Hz == 0.0f);
+    assert(nullResult.confidence == 0.0f);
+
+    const auto shortSamples = sine(220.0f, kSampleRate, 256);
+    const auto shortResult = PitchDetector::analyze(
+        shortSamples.data(), static_cast<uint32_t>(shortSamples.size()), kSampleRate);
+    assert(shortResult.f0Hz == 0.0f);
+
+    const auto samples = sine(220.0f, kSampleRate, 4096);
+    const auto invalidRateResult = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), 0);
+    assert(invalidRateResult.f0Hz == 0.0f);
+}
+
 void checkNoiseDoesNotLookHighlyConfident() {
     constexpr int count = 4096;
     std::vector<float> samples(static_cast<size_t>(count));
@@ -170,6 +205,8 @@ int main() {
     checkAmplitudeEnvelope();
     checkAttackAndDecay();
     checkClippedTone();
+    checkDcOffsetAndLowAmplitude();
+    checkInvalidInputReturnsNoPitch();
     checkVibratoWindow();
     checkNoiseDoesNotLookHighlyConfident();
 
