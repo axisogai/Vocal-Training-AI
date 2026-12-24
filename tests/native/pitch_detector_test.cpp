@@ -51,7 +51,8 @@ int main() {
     checkFrequency(261.6256f);
     checkFrequency(440.0f);
     checkFrequency(880.0f);
-    checkFrequency(1000.0f);\n    checkFrequency(70.0f);\n    checkHarmonicFrequency(220.0f);
+    checkFrequency(1000.0f);
+    checkFrequency(70.0f);\n    checkHarmonicFrequency(220.0f);
 
     std::vector<float> silence(4096, 0.0f);
     const auto silentResult = PitchDetector::analyze(silence.data(), static_cast<uint32_t>(silence.size()), 48000);
