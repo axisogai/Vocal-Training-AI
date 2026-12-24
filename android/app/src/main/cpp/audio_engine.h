@@ -40,7 +40,7 @@ private:
     void analysisLoop();
     void analyzeWindow(const float* samples, uint32_t count, int32_t sampleRate);
 
-    std::unique_ptr<oboe::AudioStream> input_;
+    std::shared_ptr<oboe::AudioStream> input_;
     std::atomic<bool> running_{false};
     std::atomic<uint64_t> writeIndex_{0};
     std::atomic<uint64_t> readIndex_{0};
