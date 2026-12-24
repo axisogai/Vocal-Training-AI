@@ -22,15 +22,15 @@ object NativeAudio {
     init { System.loadLibrary("vocal_audio") }
     external fun start(): Boolean
     external fun stop()
-    private external fun readSnapshotNative(): FloatArray
+    private external fun readSnapshotNative(): DoubleArray
 
     fun snapshot(): AudioSnapshot {
         val v = readSnapshotNative()
         if (v.size < 15) return AudioSnapshot()
         return AudioSnapshot(
-            rmsDbfs = v[0], peakDbfs = v[1], f0Hz = v[2], cents = v[3],
-            confidence = v[4], sampleRate = v[5].toInt(), channelCount = v[6].toInt(),
-            clipping = v[7] >= .5f, running = v[8] >= .5f,
+            rmsDbfs = v[0].toFloat(), peakDbfs = v[1].toFloat(), f0Hz = v[2].toFloat(), cents = v[3].toFloat(),
+            confidence = v[4].toFloat(), sampleRate = v[5].toInt(), channelCount = v[6].toInt(),
+            clipping = v[7] >= .5, running = v[8] >= .5,
             callbackCount = v[9].toLong(), framesCaptured = v[10].toLong(),
             framesDropped = v[11].toLong(), analysisCount = v[12].toLong(),
             lastAnalysisMicros = v[13].toLong(), maxAnalysisMicros = v[14].toLong(),
