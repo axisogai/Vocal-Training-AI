@@ -69,8 +69,8 @@ void AudioEngine::stop() {
 AudioEngine::Snapshot AudioEngine::snapshot() const {
     return {
         rmsDbfs_.load(), peakDbfs_.load(), f0Hz_.load(), cents_.load(),
-        confidence_.load(), sampleRate_.load(), channelCount_.load(),
-        clipping_.load(), running_.load(),
+        confidence_.load(), candidateScore_.load(), windowRms_.load(), sampleRate_.load(),
+        channelCount_.load(), clipping_.load(), running_.load(),
         callbackCount_.load(), framesCaptured_.load(), framesDropped_.load(),
         analysisCount_.load(), lastAnalysisMicros_.load(), maxAnalysisMicros_.load()
     };
@@ -152,6 +152,8 @@ void AudioEngine::analyzeWindow(const float* samples, uint32_t count, int32_t ra
     f0Hz_.store(estimate.f0Hz);
     cents_.store(estimate.cents);
     confidence_.store(estimate.confidence);
+    candidateScore_.store(estimate.candidateScore);
+    windowRms_.store(estimate.windowRms);
     lastAnalysisMicros_.store(elapsed, std::memory_order_relaxed);
     uint64_t previousMax = maxAnalysisMicros_.load(std::memory_order_relaxed);
     while (elapsed > previousMax &&

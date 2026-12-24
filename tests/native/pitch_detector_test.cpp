@@ -223,7 +223,7 @@ void checkVowelLikeWeakFundamental() {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
         std::cerr << "Weak-fundamental vowel expected " << fundamental
-                  << " Hz, got " << result.f0Hz << " Hz\\n";
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -248,7 +248,7 @@ void checkNoisyVoicedVowel() {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
         std::cerr << "Noisy voiced vowel expected " << fundamental
-                  << " Hz, got " << result.f0Hz << " Hz\\n";
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -271,9 +271,174 @@ void checkShortGlissandoWindow() {
     // Either a plausible pitch in the sweep or a rejection is safer than an octave error.
     if (result.f0Hz > 0.0f &&
         (result.f0Hz < startHz * 0.90f || result.f0Hz > endHz * 1.10f)) {
-        std::cerr << "Glissando produced implausible pitch " << result.f0Hz << " Hz\\n";
+        std::cerr << "Glissando produced implausible pitch " << result.f0Hz << " Hz\n";
         std::abort();
     }
+}
+
+
+void checkThresholdSweepDiagnostics() {
+    constexpr int count = 4096;
+    constexpr float expectedHz = 196.0f;
+    std::vector<float> voiced(static_cast<size_t>(count));
+    uint32_t state = 0xA341316Cu;
+    for (int i = 0; i < count; ++i) {
+        const float time = static_cast<float>(i) / static_cast<float>(kSampleRate);
+        state = state * 1664525u + 1013904223u;
+        const float noise = (static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                             static_cast<float>(0x01000000u) - 0.5f) * 0.10f;
+        voiced[static_cast<size_t>(i)] =
+            0.35f * std::sin(2.0f * kPi * expectedHz * time) +
+            0.30f * std::sin(4.0f * kPi * expectedHz * time + 0.3f) +
+            0.18f * std::sin(6.0f * kPi * expectedHz * time + 0.6f) + noise;
+    }
+
+    std::vector<float> noiseOnly(static_cast<size_t>(count));
+    for (float& sample : noiseOnly) {
+        state = state * 1664525u + 1013904223u;
+        const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                           static_cast<float>(0x01000000u);
+        sample = (unit * 2.0f - 1.0f) * 0.25f;
+    }
+
+    for (const float threshold : {0.10f, 0.15f, 0.20f, 0.25f}) {
+        const auto voiceResult = PitchDetector::analyzeWithThreshold(
+            voiced.data(), static_cast<uint32_t>(voiced.size()), kSampleRate, threshold);
+        const auto noiseResult = PitchDetector::analyzeWithThreshold(
+            noiseOnly.data(), static_cast<uint32_t>(noiseOnly.size()), kSampleRate, threshold);
+        const bool voiceCorrect = voiceResult.f0Hz > 0.0f &&
+            std::abs(voiceResult.f0Hz - expectedHz) < 5.0f;
+        const bool noiseAccepted = noiseResult.f0Hz > 0.0f;
+        std::cout << "YIN threshold=" << threshold
+                  << " voiced_correct=" << voiceCorrect
+                  << " noise_accepted=" << noiseAccepted
+                  << " rejected_candidate_score=" << noiseResult.candidateScore
+                  << " rejected_confidence=" << noiseResult.confidence << "\n";
+        assert(voiceCorrect);
+        assert(std::abs(voiceResult.candidateScore - voiceResult.confidence) < 1.0e-6f);
+        assert(!noiseAccepted);
+        assert(noiseResult.confidence == 0.0f);
+        assert(std::isfinite(noiseResult.candidateScore));
+        assert(noiseResult.candidateScore >= 0.0f && noiseResult.candidateScore <= 1.0f);
+    }
+
+    const auto invalidLow = PitchDetector::analyzeWithThreshold(
+        voiced.data(), static_cast<uint32_t>(voiced.size()), kSampleRate, 0.0f);
+    const auto invalidHigh = PitchDetector::analyzeWithThreshold(
+        voiced.data(), static_cast<uint32_t>(voiced.size()), kSampleRate, 1.0f);
+    assert(invalidLow.f0Hz == 0.0f && invalidLow.confidence == 0.0f);
+    assert(invalidHigh.f0Hz == 0.0f && invalidHigh.confidence == 0.0f);
+}
+
+void checkThresholdSweepAcrossNoiseLevels() {
+    constexpr int count = 4096;
+    constexpr float expectedHz = 196.0f;
+    constexpr float thresholds[] = {0.10f, 0.15f, 0.20f, 0.25f};
+    constexpr float noiseAmplitudes[] = {0.05f, 0.15f, 0.30f, 0.50f, 0.75f};
+
+    for (const float noiseAmplitude : noiseAmplitudes) {
+        std::vector<float> samples(static_cast<size_t>(count));
+        uint32_t state = 0xC8013EA4u;
+        for (int i = 0; i < count; ++i) {
+            const float time = static_cast<float>(i) / static_cast<float>(kSampleRate);
+            state = state * 1664525u + 1013904223u;
+            const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                               static_cast<float>(0x01000000u);
+            const float noise = (unit * 2.0f - 1.0f) * noiseAmplitude;
+            const float voiced =
+                0.35f * std::sin(2.0f * kPi * expectedHz * time) +
+                0.30f * std::sin(4.0f * kPi * expectedHz * time + 0.3f) +
+                0.18f * std::sin(6.0f * kPi * expectedHz * time + 0.6f);
+            samples[static_cast<size_t>(i)] = voiced + noise;
+        }
+
+        for (const float threshold : thresholds) {
+            const auto result = PitchDetector::analyzeWithThreshold(
+                samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate, threshold);
+            const bool correct = result.f0Hz > 0.0f &&
+                std::abs(result.f0Hz - expectedHz) < 5.0f;
+            const bool accepted = result.f0Hz > 0.0f;
+            std::cout << "YIN noise_amplitude=" << noiseAmplitude
+                      << " threshold=" << threshold
+                      << " voiced_correct=" << correct
+                      << " pitch_accepted=" << accepted
+                      << " f0_hz=" << result.f0Hz
+                      << " confidence=" << result.confidence
+                      << " candidate_score=" << result.candidateScore << "\n";
+
+            const bool expectedAccepted =
+                (noiseAmplitude <= 0.15f) ||
+                (noiseAmplitude == 0.30f && threshold >= 0.20f);
+            assert(accepted == expectedAccepted);
+            if (expectedAccepted) {
+                assert(correct);
+                assert(std::abs(result.f0Hz - expectedHz) < 5.0f);
+            } else {
+                assert(result.f0Hz == 0.0f);
+                assert(result.confidence == 0.0f);
+            }
+        }
+    }
+}
+
+void checkNoiseOnlyThresholdSweep() {
+    constexpr int count = 4096;
+    constexpr float thresholds[] = {0.10f, 0.15f, 0.20f, 0.25f};
+    constexpr float amplitudes[] = {0.05f, 0.15f, 0.30f, 0.50f, 0.75f};
+    constexpr uint32_t seeds[] = {
+        0x12345678u, 0xA341316Cu, 0xC8013EA4u, 0xAD90777Du,
+        0x7E95761Eu, 0xD1B54A35u, 0x94D049BBu, 0x369DEA0Fu
+    };
+
+    for (const float amplitude : amplitudes) {
+        for (const float threshold : thresholds) {
+            int accepted = 0;
+            float highestConfidence = 0.0f;
+            for (uint32_t seed : seeds) {
+                std::vector<float> samples(static_cast<size_t>(count));
+                uint32_t state = seed;
+                for (float& sample : samples) {
+                    state = state * 1664525u + 1013904223u;
+                    const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                                       static_cast<float>(0x01000000u);
+                    sample = (unit * 2.0f - 1.0f) * amplitude;
+                }
+                const auto result = PitchDetector::analyzeWithThreshold(
+                    samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate, threshold);
+                if (result.f0Hz > 0.0f) {
+                    ++accepted;
+                    highestConfidence = std::max(highestConfidence, result.confidence);
+                } else {
+                    assert(result.confidence == 0.0f);
+                }
+            }
+            std::cout << "YIN noise_only_amplitude=" << amplitude
+                      << " threshold=" << threshold
+                      << " false_pitch_accepts=" << accepted
+                      << " seeds=8"
+                      << " highest_confidence=" << highestConfidence << "\n";
+            assert(accepted == 0);
+        }
+    }
+}
+
+void checkWindowRmsMeasurement() {
+    constexpr int count = 4096;
+    constexpr float amplitude = 0.5f;
+    constexpr float dcOffset = 0.2f;
+    std::vector<float> samples(static_cast<size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        samples[static_cast<size_t>(i)] = dcOffset + amplitude *
+            std::sin(2.0f * kPi * 220.0f * static_cast<float>(i) /
+                     static_cast<float>(kSampleRate));
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    const float expectedRms = amplitude / std::sqrt(2.0f);
+    assert(result.f0Hz > 0.0f);
+    assert(std::abs(result.windowRms - expectedRms) < 0.002f);
+    std::cout << "YIN window_rms=" << result.windowRms
+              << " expected=" << expectedRms << "\n";
 }
 
 void checkNoiseDoesNotLookHighlyConfident() {
@@ -320,6 +485,10 @@ int main() {
     checkVowelLikeWeakFundamental();
     checkNoisyVoicedVowel();
     checkShortGlissandoWindow();
+    checkThresholdSweepDiagnostics();
+    checkThresholdSweepAcrossNoiseLevels();
+    checkNoiseOnlyThresholdSweep();
+    checkWindowRmsMeasurement();
     checkNoiseDoesNotLookHighlyConfident();
 
     std::vector<float> silence(4096, 0.0f);
