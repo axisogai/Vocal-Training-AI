@@ -4,7 +4,8 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
-#include <iostream>\n#include <limits>
+#include <iostream>
+#include <limits>
 #include <vector>
 
 namespace {
@@ -26,7 +27,8 @@ void checkFrequency(float expectedHz) {
     const auto result = PitchDetector::analyze(
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 2.0f) {
-        std::cerr << "Expected " << expectedHz << " Hz, got " << result.f0Hz << " Hz\n";
+        std::cerr << "Expected " << expectedHz << " Hz, got " << result.f0Hz << " Hz
+";
         std::abort();
     }
     assert(result.confidence >= 0.55f);
@@ -59,7 +61,8 @@ void checkHarmonicFrequency(float expectedHz) {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 3.0f) {
         std::cerr << "Expected harmonic fundamental " << expectedHz
-                  << " Hz, got " << result.f0Hz << " Hz\n";
+                  << " Hz, got " << result.f0Hz << " Hz
+";
         std::abort();
     }
 }
@@ -242,7 +245,8 @@ int main() {
     checkClippedTone();
     checkDcOffsetAndLowAmplitude();
     checkInvalidInputReturnsNoPitch();
-    checkConstantSignalReturnsNoPitch();\n    checkNonFiniteInputReturnsNoPitch();
+    checkConstantSignalReturnsNoPitch();
+    checkNonFiniteInputReturnsNoPitch();
     checkMinimumSupportedBuffer();
     checkVibratoWindow();
     checkNoiseDoesNotLookHighlyConfident();
@@ -253,6 +257,7 @@ int main() {
     assert(silentResult.f0Hz == 0.0f);
     assert(silentResult.confidence == 0.0f);
 
-    std::cout << "Pitch detector synthetic tests passed\n";
+    std::cout << "Pitch detector synthetic tests passed
+";
     return 0;
 }
