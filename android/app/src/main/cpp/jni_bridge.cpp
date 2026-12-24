@@ -1,0 +1,40 @@
+#include "audio_engine.h"
+
+#include <jni.h>
+#include <memory>
+#include <mutex>
+
+namespace {
+std::mutex gMutex;
+std::unique_ptr<AudioEngine> gEngine;
+AudioEngine& engine() {
+    if (!gEngine) gEngine = std::make_unique<AudioEngine>();
+    return *gEngine;
+}
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_axisogai_vocaltrainingai_audio_NativeAudio_start(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gMutex);
+    return engine().start() ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_axisogai_vocaltrainingai_audio_NativeAudio_stop(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gMutex);
+    if (gEngine) gEngine->stop();
+}
+
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_com_axisogai_vocaltrainingai_audio_NativeAudio_snapshot(JNIEnv* env, jobject) {
+    std::lock_guard<std::mutex> lock(gMutex);
+    const auto s = engine().snapshot();
+    const jfloat values[] = {
+        s.rmsDbfs, s.peakDbfs, s.f0Hz, s.cents, s.confidence,
+        static_cast<float>(s.sampleRate), static_cast<float>(s.channelCount),
+        s.clipping ? 1.0f : 0.0f, s.running ? 1.0f : 0.0f
+    };
+    jfloatArray result = env->NewFloatArray(9);
+    env->SetFloatArrayRegion(result, 0, 9, values);
+    return result;
+}
