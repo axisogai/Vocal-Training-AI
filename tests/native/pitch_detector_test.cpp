@@ -67,6 +67,30 @@ void checkAmplitudeEnvelope() {
     assert(std::abs(result.f0Hz - 220.0f) < 4.0f);
 }
 
+void checkAttackAndDecay() {
+    constexpr int count = 4096;
+    std::vector<float> samples(static_cast<size_t>(count));
+    float phase = 0.0f;
+    for (int i = 0; i < count; ++i) {
+        const float position = static_cast<float>(i) / static_cast<float>(count);
+        float envelope = 1.0f;
+        if (position < 0.12f) {
+            envelope = 0.0f;
+        } else if (position < 0.30f) {
+            envelope = (position - 0.12f) / 0.18f;
+        } else if (position > 0.72f) {
+            envelope = std::max(0.0f, 1.0f - (position - 0.72f) / 0.28f);
+        }
+        samples[static_cast<size_t>(i)] = envelope * 0.7f * std::sin(phase);
+        phase += 2.0f * kPi * 220.0f / static_cast<float>(kSampleRate);
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    assert(result.f0Hz > 0.0f);
+    assert(std::abs(result.f0Hz - 220.0f) < 5.0f);
+    assert(result.confidence >= 0.55f);
+}
+
 void checkClippedTone() {
     auto samples = sine(220.0f, kSampleRate, 4096);
     for (float& sample : samples) {
@@ -126,6 +150,7 @@ int main() {
     checkFrequency(70.0f);
     checkHarmonicFrequency(220.0f);
     checkAmplitudeEnvelope();
+    checkAttackAndDecay();
     checkClippedTone();
     checkVibratoWindow();
     checkNoiseDoesNotLookHighlyConfident();
