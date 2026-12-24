@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.axisogai.vocaltrainingai.audio.AudioSnapshot
 import com.axisogai.vocaltrainingai.audio.NativeAudio
+import com.axisogai.vocaltrainingai.audio.PitchMath
 import kotlinx.coroutines.delay
 import java.util.Locale
-import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,7 +74,7 @@ private fun VocalTrainingApp() {
                 ) {
                     Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("NOTA DETECTADA", color = Color.LightGray, style = MaterialTheme.typography.labelMedium)
-                        Text(if (snapshot.f0Hz > 0f) noteName(snapshot.f0Hz) else "—",
+                        Text(if (snapshot.f0Hz > 0f) PitchMath.noteName(snapshot.f0Hz) else "—",
                             style = MaterialTheme.typography.displayLarge, color = Color(0xFF7CDBD2))
                         Text(
                             if (snapshot.f0Hz > 0f) String.format(Locale.getDefault(), "%.1f Hz · %+.0f cents", snapshot.f0Hz, snapshot.cents)
@@ -123,10 +123,3 @@ private fun MetricRow(label: String, value: String) {
     }
 }
 
-private fun noteName(frequencyHz: Float): String {
-    if (frequencyHz <= 0f) return "—"
-    val midi = (69.0 + 12.0 * kotlin.math.ln(frequencyHz / 440.0) / kotlin.math.ln(2.0)).roundToInt()
-    val names = listOf("Dó", "Dó♯", "Ré", "Ré♯", "Mi", "Fá", "Fá♯", "Sol", "Sol♯", "Lá", "Lá♯", "Si")
-    val octave = midi / 12 - 1
-    return "${names[Math.floorMod(midi, 12)]}$octave"
-}
