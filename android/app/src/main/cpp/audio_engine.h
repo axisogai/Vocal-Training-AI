@@ -20,6 +20,12 @@ public:
         int32_t channelCount;
         bool clipping;
         bool running;
+        uint64_t callbackCount;
+        uint64_t framesCaptured;
+        uint64_t framesDropped;
+        uint64_t analysisCount;
+        uint64_t lastAnalysisMicros;
+        uint64_t maxAnalysisMicros;
     };
 
     AudioEngine();
@@ -55,4 +61,10 @@ private:
     std::atomic<int32_t> sampleRate_{0};
     std::atomic<int32_t> channelCount_{0};
     std::atomic<bool> clipping_{false};
+    std::atomic<uint64_t> callbackCount_{0};
+    std::atomic<uint64_t> framesCaptured_{0};
+    std::atomic<uint64_t> framesDropped_{0};
+    std::atomic<uint64_t> analysisCount_{0};
+    std::atomic<uint64_t> lastAnalysisMicros_{0};
+    std::atomic<uint64_t> maxAnalysisMicros_{0};
 };
