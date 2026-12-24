@@ -7,9 +7,6 @@
 
 namespace {
 constexpr float kFloor = 1.0e-6f;
-constexpr float kMinFrequency = 70.0f;
-constexpr float kMaxFrequency = 1000.0f;
-
 float toDb(float value) {
     return 20.0f * std::log10(std::max(value, kFloor));
 }
