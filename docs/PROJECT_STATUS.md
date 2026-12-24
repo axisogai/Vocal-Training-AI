@@ -12,16 +12,16 @@ Atualizado em 2026-12-24.
 - Estimador inicial de frequência fundamental baseado em YIN, com conversão para nota e cents.
 - Exibição das notas usando notação internacional por letras: C, C#, D, D#, E, F, F#, G, G#, A, A#, B, seguida da oitava (ex.: A4, C#4). Não usar nomes por extenso em português na leitura principal.
 - Testes nativos automatizados com senoides, sinais harmônicos, silêncio, envelope de amplitude, ataques, decaimentos, clipping, vibrato e ruído determinístico.
-- Testes unitários Kotlin, incluindo conversão para notação por letras, sustenidos e frequências inválidas.
-- Workflow GitHub Actions.
-- Checklist de validação em aparelho físico criado em `docs/testing/DEVICE_VALIDATION_CHECKLIST.md`.
+- Testes unitários Kotlin para notas naturais, sustenidos, oitavas e frequências inválidas.
+- Workflow GitHub Actions e checklist de validação em aparelho físico em `docs/testing/DEVICE_VALIDATION_CHECKLIST.md`.
+- Backup anterior à mudança de notação: `backup/before-letter-note-notation-20261224`.
 
 ## Validação automatizada
-- Workflow GitHub Actions #54: aprovado para o commit documental anterior.
-- Execução #54: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51617687787
-- O workflow #54 confirmou testes nativos C++/YIN, testes Kotlin, compilação Android e publicação do artefato.
-- Alteração de notação por letras está em uma nova execução de CI; não considerar validada até a conclusão desse workflow.
-- Backup anterior à alteração: `backup/before-letter-note-notation-20261224`.
+- CI #56: aprovado no commit `bce0cf2`; testes nativos, testes Kotlin, compilação Android e APK publicados.
+- CI #57: aprovado no commit `812e2be`; testes nativos, testes Kotlin, compilação Android e APK publicados.
+- CI #55 falhou nos testes Kotlin porque foi executado no commit intermediário que alterou a implementação antes da atualização dos testes. A execução seguinte #56, com implementação e testes alinhados, passou integralmente.
+- CI #57: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51618489377
+- CI #56: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51618467164
 
 ## Validação ainda pendente
 - Instalação e execução do APK em aparelho físico.
@@ -31,13 +31,12 @@ Atualizado em 2026-12-24.
 - Compatibilidade entre microfones e dispositivos.
 
 ## Próxima etapa
-1. Confirmar CI da notação por letras.
-2. Após CI aprovado, instalar o APK atualizado em aparelho Android real.
-3. Validar permissão do microfone, início/fim da captura e retorno do app do segundo plano.
-4. Registrar notas sustentadas em região confortável grave, média e aguda, sem forçar a voz.
-5. Verificar saltos de oitava, perda de detecção, oscilação excessiva e travamentos.
-6. Verificar se o vibrato natural é preservado e se as transições de pitch respondem sem atraso perceptível.
-7. Com os resultados físicos, ajustar o estimador e a suavização temporal com base em evidências.
+1. Instalar o APK da CI #57 e validar permissão do microfone, início/fim da captura e retorno do app do segundo plano.
+2. Registrar notas sustentadas em região confortável grave, média e aguda, sem forçar a voz.
+3. Verificar saltos de oitava, perda de detecção, oscilação excessiva e travamentos.
+4. Verificar se o vibrato natural é preservado e se as transições de pitch respondem sem atraso perceptível.
+5. Com os resultados físicos, ajustar o estimador e a suavização temporal com base em evidências.
+6. Depois da validação básica, implementar calibração assistida de ambiente/microfone e medições de latência.
 
 ## Observação
 A aprovação do CI comprova os testes automatizados e a compilação, mas não comprova ainda a qualidade da análise vocal em condições reais. O APK é de depuração, não uma versão de produção ou publicação na Play Store.
