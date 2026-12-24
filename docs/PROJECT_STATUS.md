@@ -10,18 +10,18 @@ Atualizado em 2026-12-24.
 - Buffer circular SPSC e análise em thread separada do callback de áudio.
 - Métricas de nível RMS, pico e clipping.
 - Estimador inicial de frequência fundamental baseado em YIN, com conversão para nota e cents.
+- Exibição das notas usando notação internacional por letras: C, C#, D, D#, E, F, F#, G, G#, A, A#, B, seguida da oitava (ex.: A4, C#4). Não usar nomes por extenso em português na leitura principal.
 - Testes nativos automatizados com senoides, sinais harmônicos, silêncio, envelope de amplitude, ataques, decaimentos, clipping, vibrato e ruído determinístico.
-- Testes unitários Kotlin e workflow GitHub Actions.
+- Testes unitários Kotlin, incluindo conversão para notação por letras, sustenidos e frequências inválidas.
+- Workflow GitHub Actions.
 - Checklist de validação em aparelho físico criado em `docs/testing/DEVICE_VALIDATION_CHECKLIST.md`.
 
 ## Validação automatizada
-- Workflow GitHub Actions #53: aprovado.
-- Commit validado: `d229a6f869b6fae84f111be6a43d7d7b91cbea4e` na branch `main`.
-- Testes nativos C++/YIN: aprovados, incluindo ataques e decaimentos sintéticos.
-- Testes unitários Kotlin: aprovados.
-- Compilação Android: aprovada.
-- Artefato `vocal-training-ai-debug` publicado e disponível.
-- Execução: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51617331392
+- Workflow GitHub Actions #54: aprovado para o commit documental anterior.
+- Execução #54: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51617687787
+- O workflow #54 confirmou testes nativos C++/YIN, testes Kotlin, compilação Android e publicação do artefato.
+- Alteração de notação por letras está em uma nova execução de CI; não considerar validada até a conclusão desse workflow.
+- Backup anterior à alteração: `backup/before-letter-note-notation-20261224`.
 
 ## Validação ainda pendente
 - Instalação e execução do APK em aparelho físico.
@@ -31,12 +31,13 @@ Atualizado em 2026-12-24.
 - Compatibilidade entre microfones e dispositivos.
 
 ## Próxima etapa
-1. Validar o APK em aparelho Android real, incluindo permissão do microfone, início/fim da captura e retorno do app do segundo plano.
-2. Registrar notas sustentadas em região confortável grave, média e aguda, sem forçar a voz.
-3. Verificar saltos de oitava, perda de detecção, oscilação excessiva e travamentos.
-4. Verificar se o vibrato natural é preservado e se as transições de pitch respondem sem atraso perceptível.
-5. Com os resultados físicos, ajustar o estimador e a suavização temporal com base em evidências.
-6. Ampliar a bateria automatizada para glissandos com critérios compatíveis com sinais de pitch variável.
+1. Confirmar CI da notação por letras.
+2. Após CI aprovado, instalar o APK atualizado em aparelho Android real.
+3. Validar permissão do microfone, início/fim da captura e retorno do app do segundo plano.
+4. Registrar notas sustentadas em região confortável grave, média e aguda, sem forçar a voz.
+5. Verificar saltos de oitava, perda de detecção, oscilação excessiva e travamentos.
+6. Verificar se o vibrato natural é preservado e se as transições de pitch respondem sem atraso perceptível.
+7. Com os resultados físicos, ajustar o estimador e a suavização temporal com base em evidências.
 
 ## Observação
-A aprovação do CI comprova os testes automatizados e a compilação, mas não comprova ainda a qualidade da análise vocal em condições reais. O APK atual é de depuração, não uma versão de produção ou publicação na Play Store.
+A aprovação do CI comprova os testes automatizados e a compilação, mas não comprova ainda a qualidade da análise vocal em condições reais. O APK é de depuração, não uma versão de produção ou publicação na Play Store.
