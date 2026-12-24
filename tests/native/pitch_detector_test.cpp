@@ -327,6 +327,45 @@ void checkThresholdSweepDiagnostics() {
     assert(invalidHigh.f0Hz == 0.0f && invalidHigh.confidence == 0.0f);
 }
 
+void checkThresholdSweepAcrossNoiseLevels() {
+    constexpr int count = 4096;
+    constexpr float expectedHz = 196.0f;
+    constexpr float thresholds[] = {0.10f, 0.15f, 0.20f, 0.25f};
+    constexpr float noiseAmplitudes[] = {0.05f, 0.15f, 0.30f, 0.50f, 0.75f};
+
+    for (const float noiseAmplitude : noiseAmplitudes) {
+        std::vector<float> samples(static_cast<size_t>(count));
+        uint32_t state = 0xC8013EA4u;
+        for (int i = 0; i < count; ++i) {
+            const float time = static_cast<float>(i) / static_cast<float>(kSampleRate);
+            state = state * 1664525u + 1013904223u;
+            const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                               static_cast<float>(0x01000000u);
+            const float noise = (unit * 2.0f - 1.0f) * noiseAmplitude;
+            const float voiced =
+                0.35f * std::sin(2.0f * kPi * expectedHz * time) +
+                0.30f * std::sin(4.0f * kPi * expectedHz * time + 0.3f) +
+                0.18f * std::sin(6.0f * kPi * expectedHz * time + 0.6f);
+            samples[static_cast<size_t>(i)] = voiced + noise;
+        }
+
+        for (const float threshold : thresholds) {
+            const auto result = PitchDetector::analyzeWithThreshold(
+                samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate, threshold);
+            const bool correct = result.f0Hz > 0.0f &&
+                std::abs(result.f0Hz - expectedHz) < 5.0f;
+            const bool accepted = result.f0Hz > 0.0f;
+            std::cout << "YIN noise_amplitude=" << noiseAmplitude
+                      << " threshold=" << threshold
+                      << " voiced_correct=" << correct
+                      << " pitch_accepted=" << accepted
+                      << " f0_hz=" << result.f0Hz
+                      << " confidence=" << result.confidence
+                      << " candidate_score=" << result.candidateScore << "\\n";
+        }
+    }
+}
+
 void checkNoiseDoesNotLookHighlyConfident() {
     constexpr int count = 4096;
     std::vector<float> samples(static_cast<size_t>(count));
@@ -372,6 +411,7 @@ int main() {
     checkNoisyVoicedVowel();
     checkShortGlissandoWindow();
     checkThresholdSweepDiagnostics();
+    checkThresholdSweepAcrossNoiseLevels();
     checkNoiseDoesNotLookHighlyConfident();
 
     std::vector<float> silence(4096, 0.0f);
