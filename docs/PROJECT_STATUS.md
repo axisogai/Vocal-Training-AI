@@ -10,18 +10,18 @@ Atualizado em 2026-12-24.
 - Buffer circular SPSC e análise em thread separada do callback de áudio.
 - Métricas de nível RMS, pico e clipping.
 - Estimador inicial de frequência fundamental baseado em YIN, com conversão para nota e cents.
-- Testes nativos automatizados com senoides, sinais harmônicos, silêncio, envelope de amplitude, clipping, vibrato e ruído determinístico.
+- Testes nativos automatizados com senoides, sinais harmônicos, silêncio, envelope de amplitude, ataques, decaimentos, clipping, vibrato e ruído determinístico.
 - Testes unitários Kotlin e workflow GitHub Actions.
 - Checklist de validação em aparelho físico criado em `docs/testing/DEVICE_VALIDATION_CHECKLIST.md`.
 
 ## Validação automatizada
-- Workflow GitHub Actions #51: aprovado.
-- Commit validado: `996780cca812f419fdb5df1b55bce6c61bcae9bd` na branch `main`.
-- Testes nativos C++/YIN: aprovados, incluindo os novos cenários sintéticos.
+- Workflow GitHub Actions #53: aprovado.
+- Commit validado: `d229a6f869b6fae84f111be6a43d7d7b91cbea4e` na branch `main`.
+- Testes nativos C++/YIN: aprovados, incluindo ataques e decaimentos sintéticos.
 - Testes unitários Kotlin: aprovados.
 - Compilação Android: aprovada.
-- Artefato `vocal-training-ai-debug.zip` publicado pelo workflow.
-- Execução: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51616361441
+- Artefato `vocal-training-ai-debug` publicado e disponível.
+- Execução: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51617331392
 
 ## Validação ainda pendente
 - Instalação e execução do APK em aparelho físico.
@@ -36,7 +36,7 @@ Atualizado em 2026-12-24.
 3. Verificar saltos de oitava, perda de detecção, oscilação excessiva e travamentos.
 4. Verificar se o vibrato natural é preservado e se as transições de pitch respondem sem atraso perceptível.
 5. Com os resultados físicos, ajustar o estimador e a suavização temporal com base em evidências.
-6. Ampliar a bateria automatizada para ataques, decaimentos e glissandos com critérios compatíveis com sinais de pitch variável.
+6. Ampliar a bateria automatizada para glissandos com critérios compatíveis com sinais de pitch variável.
 
 ## Observação
 A aprovação do CI comprova os testes automatizados e a compilação, mas não comprova ainda a qualidade da análise vocal em condições reais. O APK atual é de depuração, não uma versão de produção ou publicação na Play Store.
