@@ -17,12 +17,20 @@ Atualizado em 2026-12-24.
 - Backups documentados em `backup/` antes de mudanças relevantes.
 
 ## Validação automatizada
-- CI #56 a #68: execuções aprovadas em seus respectivos commits.
+- CI #56 a #80: execuções aprovadas em seus respectivos commits.
 - CI #67: commit `98d3ed4`; testes nativos, Kotlin, compilação Android e APK publicados.
 - CI #68: commit `d13b94f`; testes nativos, Kotlin, compilação Android e APK publicados.
 - [CI #68 — APK debug](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51623129078)
 - [CI #67](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51623101018)
 - [CI #66](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51622600515)
+- CI #73: commit `b05aec8`; cobertura de frequências em 44,1, 48 e 96 kHz — aprovada.
+- CI #74: commit `abd4e3e`; entradas inválidas, sinal constante e buffer mínimo — aprovada.
+- CI #75: commit `a09051e`; teste de sinal constante e buffer mínimo — aprovada.
+- CI #76: commit `376cb74`; rejeição de amostras não finitas (`NaN`/infinito) no detector — aprovada.
+- CI #77–#79: correções de formatação dos testes após a inclusão do caso não finito — aprovadas.
+- CI #80: commit `eebe4aa`; fonte dos testes normalizada e diagnósticos corrigidos — aprovada.
+- [CI #76 — APK debug atualizado](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51631361895)
+- [CI #80](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51631445481)
 
 ## Validação documental recente
 - CI #69: commit `d01ecc6`; sincronização do README com o artefato da CI #68 — aprovada.
@@ -31,14 +39,14 @@ Atualizado em 2026-12-24.
 - As três execuções alteraram apenas documentação; não geraram uma nova versão funcional do aplicativo.
 
 ## Validação ainda pendente
-- Instalação e execução do APK em aparelho físico.
+- Instalação e execução do APK da CI #76 em aparelho físico.
 - Precisão e estabilidade com voz real.
 - Comportamento com vibrato natural, glissando, ataques, decaimentos, ruído e clipping.
 - Latência ponta a ponta, underruns, CPU e consumo de bateria.
 - Compatibilidade entre microfones e dispositivos.
 
 ## Próxima etapa
-1. Instalar o APK da CI #68 e validar permissão do microfone, início/fim da captura e retorno do app do segundo plano.
+1. Instalar o APK da CI #76 e validar permissão do microfone, início/fim da captura e retorno do app do segundo plano.
 2. Registrar notas sustentadas em regiões confortáveis grave, média e aguda, sem forçar a voz.
 3. Verificar saltos de oitava, perda de detecção, oscilação excessiva e travamentos.
 4. Verificar se o vibrato natural é preservado e se as transições de pitch respondem sem atraso perceptível.
