@@ -170,6 +170,25 @@ void checkInvalidInputReturnsNoPitch() {
     assert(invalidRateResult.f0Hz == 0.0f);
 }
 
+
+void checkConstantSignalReturnsNoPitch() {
+    constexpr int count = 4096;
+    std::vector<float> samples(static_cast<size_t>(count), 0.35f);
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    assert(result.f0Hz == 0.0f);
+    assert(result.confidence == 0.0f);
+}
+
+void checkMinimumSupportedBuffer() {
+    constexpr int count = 512;
+    const auto samples = sine(220.0f, kSampleRate, count);
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    assert(result.f0Hz > 0.0f);
+    assert(std::abs(result.f0Hz - 220.0f) < 5.0f);
+}
+
 void checkNoiseDoesNotLookHighlyConfident() {
     constexpr int count = 4096;
     std::vector<float> samples(static_cast<size_t>(count));
@@ -207,6 +226,8 @@ int main() {
     checkClippedTone();
     checkDcOffsetAndLowAmplitude();
     checkInvalidInputReturnsNoPitch();
+    checkConstantSignalReturnsNoPitch();
+    checkMinimumSupportedBuffer();
     checkVibratoWindow();
     checkNoiseDoesNotLookHighlyConfident();
 
