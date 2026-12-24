@@ -1,0 +1,43 @@
+#include "pitch_detector.h"
+
+#include <cassert>
+#include <cmath>
+#include <iostream>
+#include <vector>
+
+namespace {
+std::vector<float> sine(float frequency, int sampleRate = 48000, int count = 4096) {
+    std::vector<float> samples(static_cast<size_t>(count));
+    constexpr float pi = 3.14159265358979323846f;
+    for (int i = 0; i < count; ++i) {
+        samples[static_cast<size_t>(i)] = 0.7f * std::sin(2.0f * pi * frequency * static_cast<float>(i) / static_cast<float>(sampleRate));
+    }
+    return samples;
+}
+
+void checkFrequency(float expectedHz) {
+    const auto samples = sine(expectedHz);
+    const auto result = PitchDetector::analyze(samples.data(), static_cast<uint32_t>(samples.size()), 48000);
+    if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 2.0f) {
+        std::cerr << "Expected " << expectedHz << " Hz, got " << result.f0Hz << " Hz\n";
+        std::abort();
+    }
+    assert(result.confidence >= 0.55f);
+}
+}
+
+int main() {
+    checkFrequency(110.0f);
+    checkFrequency(220.0f);
+    checkFrequency(261.6256f);
+    checkFrequency(440.0f);
+    checkFrequency(880.0f);
+
+    std::vector<float> silence(4096, 0.0f);
+    const auto silentResult = PitchDetector::analyze(silence.data(), static_cast<uint32_t>(silence.size()), 48000);
+    assert(silentResult.f0Hz == 0.0f);
+    assert(silentResult.confidence == 0.0f);
+
+    std::cout << "Pitch detector synthetic tests passed\n";
+    return 0;
+}
