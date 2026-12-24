@@ -2,12 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace {
-constexpr float kFloor = 1.0e-6f;
+constexpr float kFloor = 1.0e-9f;
 constexpr float kMinFrequency = 70.0f;
 constexpr float kMaxFrequency = 1000.0f;
-constexpr float kMinimumConfidence = 0.55f;
+constexpr float kYinThreshold = 0.15f;
 }
 
 PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32_t rate) {
@@ -26,33 +27,71 @@ PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32
     if (energy / static_cast<float>(count) < 1.0e-7f) return result;
 
     const int minLag = std::max(2, static_cast<int>(rate / kMaxFrequency));
-    const int maxLag = std::min(static_cast<int>(count / 2), static_cast<int>(rate / kMinFrequency));
-    float bestCorrelation = 0.0f;
-    int bestLag = 0;
+    const int maxLag = std::min(static_cast<int>(count / 2) - 2, static_cast<int>(rate / kMinFrequency));
+    if (maxLag <= minLag + 1) return result;
 
-    for (int lag = minLag; lag <= maxLag; ++lag) {
-        float correlation = 0.0f;
-        float leftEnergy = 0.0f;
-        float rightEnergy = 0.0f;
-        for (uint32_t i = 0; i < count - static_cast<uint32_t>(lag); ++i) {
+    const uint32_t overlap = count - static_cast<uint32_t>(maxLag + 1);
+    std::vector<float> difference(static_cast<size_t>(maxLag + 2), 0.0f);
+    std::vector<float> normalizedDifference(static_cast<size_t>(maxLag + 2), 1.0f);
+
+    for (int lag = 1; lag <= maxLag + 1; ++lag) {
+        float sum = 0.0f;
+        for (uint32_t i = 0; i < overlap; ++i) {
             const float a = samples[i] - mean;
             const float b = samples[i + static_cast<uint32_t>(lag)] - mean;
-            correlation += a * b;
-            leftEnergy += a * a;
-            rightEnergy += b * b;
+            const float delta = a - b;
+            sum += delta * delta;
         }
-        correlation /= std::sqrt(leftEnergy * rightEnergy) + kFloor;
-        if (correlation > bestCorrelation) {
-            bestCorrelation = correlation;
-            bestLag = lag;
+        difference[static_cast<size_t>(lag)] = sum;
+    }
+
+    float cumulative = 0.0f;
+    for (int lag = 1; lag <= maxLag + 1; ++lag) {
+        cumulative += difference[static_cast<size_t>(lag)];
+        normalizedDifference[static_cast<size_t>(lag)] =
+            cumulative > kFloor
+                ? difference[static_cast<size_t>(lag)] * static_cast<float>(lag) / cumulative
+                : 1.0f;
+    }
+
+    int selectedLag = 0;
+    for (int lag = minLag; lag <= maxLag; ++lag) {
+        if (normalizedDifference[static_cast<size_t>(lag)] < kYinThreshold) {
+            selectedLag = lag;
+            while (selectedLag < maxLag &&
+                   normalizedDifference[static_cast<size_t>(selectedLag + 1)] <
+                   normalizedDifference[static_cast<size_t>(selectedLag)]) {
+                ++selectedLag;
+            }
+            break;
         }
     }
 
-    result.confidence = std::clamp(bestCorrelation, 0.0f, 1.0f);
-    if (bestLag == 0 || bestCorrelation < kMinimumConfidence) return result;
+    if (selectedLag == 0) {
+        float best = 1.0f;
+        for (int lag = minLag; lag <= maxLag; ++lag) {
+            const float value = normalizedDifference[static_cast<size_t>(lag)];
+            if (value < best) {
+                best = value;
+                selectedLag = lag;
+            }
+        }
+        result.confidence = std::clamp(1.0f - best, 0.0f, 1.0f);
+        return result;
+    }
 
-    result.f0Hz = static_cast<float>(rate) / static_cast<float>(bestLag);
+    const float left = normalizedDifference[static_cast<size_t>(selectedLag - 1)];
+    const float center = normalizedDifference[static_cast<size_t>(selectedLag)];
+    const float right = normalizedDifference[static_cast<size_t>(selectedLag + 1)];
+    const float denominator = left - 2.0f * center + right;
+    const float adjustment = std::abs(denominator) > kFloor
+        ? 0.5f * (left - right) / denominator
+        : 0.0f;
+    const float refinedLag = static_cast<float>(selectedLag) + adjustment;
+
+    result.f0Hz = static_cast<float>(rate) / refinedLag;
     const float midi = 69.0f + 12.0f * std::log2(result.f0Hz / 440.0f);
     result.cents = (midi - std::round(midi)) * 100.0f;
+    result.confidence = std::clamp(1.0f - center, 0.0f, 1.0f);
     return result;
 }
