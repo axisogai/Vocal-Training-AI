@@ -400,7 +400,7 @@ void checkNoiseOnlyThresholdSweep() {
             std::cout << "YIN noise_only_amplitude=" << amplitude
                       << " threshold=" << threshold
                       << " false_pitch_accepts=" << accepted
-                      << " seeds=" << std::size(seeds)
+                      << " seeds=8"
                       << " highest_confidence=" << highestConfidence << "\n";
         }
     }
