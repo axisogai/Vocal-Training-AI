@@ -5,6 +5,7 @@ find_package(oboe REQUIRED CONFIG)
 
 add_library(vocal_audio SHARED
     audio_engine.cpp
+    pitch_detector.cpp
     jni_bridge.cpp
 )
 
