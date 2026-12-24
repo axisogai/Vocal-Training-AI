@@ -422,7 +422,7 @@ void checkWindowRmsMeasurement() {
     assert(result.f0Hz > 0.0f);
     assert(std::abs(result.windowRms - expectedRms) < 0.002f);
     std::cout << "YIN window_rms=" << result.windowRms
-              << " expected=" << expectedRms << "\\n";
+              << " expected=" << expectedRms << "\n";
 }
 
 void checkNoiseDoesNotLookHighlyConfident() {
