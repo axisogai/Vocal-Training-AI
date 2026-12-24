@@ -205,6 +205,77 @@ void checkMinimumSupportedBuffer() {
     assert(std::abs(result.f0Hz - 220.0f) < 5.0f);
 }
 
+
+void checkVowelLikeWeakFundamental() {
+    // A voiced vowel can have stronger upper harmonics than its fundamental.
+    constexpr int count = 4096;
+    constexpr float fundamental = 220.0f;
+    std::vector<float> samples(static_cast<size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(kSampleRate);
+        samples[static_cast<size_t>(i)] =
+            0.10f * std::sin(2.0f * kPi * fundamental * t) +
+            0.62f * std::sin(4.0f * kPi * fundamental * t + 0.2f) +
+            0.42f * std::sin(6.0f * kPi * fundamental * t + 0.5f) +
+            0.24f * std::sin(8.0f * kPi * fundamental * t + 0.8f);
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
+        std::cerr << "Weak-fundamental vowel expected " << fundamental
+                  << " Hz, got " << result.f0Hz << " Hz\\n";
+        std::abort();
+    }
+}
+
+void checkNoisyVoicedVowel() {
+    constexpr int count = 4096;
+    constexpr float fundamental = 196.0f;
+    std::vector<float> samples(static_cast<size_t>(count));
+    uint32_t state = 0xA341316Cu;
+    for (int i = 0; i < count; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(kSampleRate);
+        state = state * 1664525u + 1013904223u;
+        const float noise = (static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                             static_cast<float>(0x01000000u) - 0.5f) * 0.10f;
+        const float voiced =
+            0.35f * std::sin(2.0f * kPi * fundamental * t) +
+            0.30f * std::sin(4.0f * kPi * fundamental * t + 0.3f) +
+            0.18f * std::sin(6.0f * kPi * fundamental * t + 0.6f);
+        samples[static_cast<size_t>(i)] = voiced + noise;
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
+        std::cerr << "Noisy voiced vowel expected " << fundamental
+                  << " Hz, got " << result.f0Hz << " Hz\\n";
+        std::abort();
+    }
+}
+
+void checkShortGlissandoWindow() {
+    // A 42.7 ms analysis frame may straddle a sung pitch transition.
+    constexpr int count = 2048;
+    constexpr float startHz = 180.0f;
+    constexpr float endHz = 240.0f;
+    std::vector<float> samples(static_cast<size_t>(count));
+    float phase = 0.0f;
+    for (int i = 0; i < count; ++i) {
+        const float progress = static_cast<float>(i) / static_cast<float>(count - 1);
+        const float frequency = startHz + (endHz - startHz) * progress;
+        samples[static_cast<size_t>(i)] = 0.65f * std::sin(phase);
+        phase += 2.0f * kPi * frequency / static_cast<float>(kSampleRate);
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    // Either a plausible pitch in the sweep or a rejection is safer than an octave error.
+    if (result.f0Hz > 0.0f &&
+        (result.f0Hz < startHz * 0.90f || result.f0Hz > endHz * 1.10f)) {
+        std::cerr << "Glissando produced implausible pitch " << result.f0Hz << " Hz\\n";
+        std::abort();
+    }
+}
+
 void checkNoiseDoesNotLookHighlyConfident() {
     constexpr int count = 4096;
     std::vector<float> samples(static_cast<size_t>(count));
@@ -246,6 +317,9 @@ int main() {
     checkNonFiniteInputReturnsNoPitch();
     checkMinimumSupportedBuffer();
     checkVibratoWindow();
+    checkVowelLikeWeakFundamental();
+    checkNoisyVoicedVowel();
+    checkShortGlissandoWindow();
     checkNoiseDoesNotLookHighlyConfident();
 
     std::vector<float> silence(4096, 0.0f);
