@@ -31,7 +31,8 @@ Todos os eventos usam relógio monotônico da sessão, unidade explícita, orige
 ## Métrica experimental da janela YIN
 - `window_rms`: RMS linear (amplitude normalizada; 1.0 = full scale) calculado após remoção da média, sobre exatamente a janela entregue ao detector YIN.
 - `rms_dbfs`: RMS em dBFS do callback de captura; representa outro intervalo temporal e não deve ser comparado diretamente com `window_rms`.
-- `window_rms` é exportado nos diagnósticos JSON/CSV para correlacionar energia e decisões de vozeamento; não altera a aceitação de pitch nem a interface.
+- `candidate_score`: pontuação YIN do melhor candidato quando não há cruzamento do limiar; em quadros aceitos, é igual à confiança calculada no mínimo selecionado. Valor entre 0 e 1; zero também pode significar ausência de candidato válido.
+- `candidate_score` e `window_rms` são exportados nos diagnósticos JSON/CSV para investigar rejeições com energia elevada; essas métricas não alteram a aceitação de pitch nem a interface.
 - Esta instrumentação permanece experimental até validação em dispositivo; não deve ser usada isoladamente como limiar de voz.
 
 ## Regras
