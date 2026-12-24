@@ -31,11 +31,11 @@ Java_com_axisogai_vocaltrainingai_audio_NativeAudio_readSnapshotNative(JNIEnv* e
     const auto s = engine().snapshot();
     const jdouble values[] = {
         s.rmsDbfs, s.peakDbfs, s.f0Hz, s.cents, s.confidence,
-        static_cast<float>(s.sampleRate), static_cast<float>(s.channelCount),
+        static_cast<jdouble>(s.sampleRate), static_cast<jdouble>(s.channelCount),
         s.clipping ? 1.0f : 0.0f, s.running ? 1.0f : 0.0f,
-        static_cast<float>(s.callbackCount), static_cast<float>(s.framesCaptured),
-        static_cast<float>(s.framesDropped), static_cast<float>(s.analysisCount),
-        static_cast<float>(s.lastAnalysisMicros), static_cast<float>(s.maxAnalysisMicros)
+        static_cast<jdouble>(s.callbackCount), static_cast<jdouble>(s.framesCaptured),
+        static_cast<jdouble>(s.framesDropped), static_cast<jdouble>(s.analysisCount),
+        static_cast<jdouble>(s.lastAnalysisMicros), static_cast<jdouble>(s.maxAnalysisMicros)
     };
     jdoubleArray result = env->NewDoubleArray(15);
     env->SetDoubleArrayRegion(result, 0, 15, values);
