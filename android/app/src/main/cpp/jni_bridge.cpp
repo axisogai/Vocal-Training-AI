@@ -29,7 +29,7 @@ extern "C" JNIEXPORT jfloatArray JNICALL
 Java_com_axisogai_vocaltrainingai_audio_NativeAudio_readSnapshotNative(JNIEnv* env, jobject) {
     std::lock_guard<std::mutex> lock(gMutex);
     const auto s = engine().snapshot();
-    const jfloat values[] = {
+    const jdouble values[] = {
         s.rmsDbfs, s.peakDbfs, s.f0Hz, s.cents, s.confidence,
         static_cast<float>(s.sampleRate), static_cast<float>(s.channelCount),
         s.clipping ? 1.0f : 0.0f, s.running ? 1.0f : 0.0f,
@@ -37,7 +37,7 @@ Java_com_axisogai_vocaltrainingai_audio_NativeAudio_readSnapshotNative(JNIEnv* e
         static_cast<float>(s.framesDropped), static_cast<float>(s.analysisCount),
         static_cast<float>(s.lastAnalysisMicros), static_cast<float>(s.maxAnalysisMicros)
     };
-    jfloatArray result = env->NewFloatArray(15);
-    env->SetFloatArrayRegion(result, 0, 15, values);
+    jdoubleArray result = env->NewDoubleArray(15);
+    env->SetDoubleArrayRegion(result, 0, 15, values);
     return result;
 }
