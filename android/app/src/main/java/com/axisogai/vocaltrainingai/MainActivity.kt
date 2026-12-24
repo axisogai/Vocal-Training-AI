@@ -22,6 +22,7 @@ import com.axisogai.vocaltrainingai.audio.NativeAudio
 import com.axisogai.vocaltrainingai.audio.PitchMath
 import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
