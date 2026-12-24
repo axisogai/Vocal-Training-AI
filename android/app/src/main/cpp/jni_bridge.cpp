@@ -32,9 +32,12 @@ Java_com_axisogai_vocaltrainingai_audio_NativeAudio_readSnapshotNative(JNIEnv* e
     const jfloat values[] = {
         s.rmsDbfs, s.peakDbfs, s.f0Hz, s.cents, s.confidence,
         static_cast<float>(s.sampleRate), static_cast<float>(s.channelCount),
-        s.clipping ? 1.0f : 0.0f, s.running ? 1.0f : 0.0f
+        s.clipping ? 1.0f : 0.0f, s.running ? 1.0f : 0.0f,
+        static_cast<float>(s.callbackCount), static_cast<float>(s.framesCaptured),
+        static_cast<float>(s.framesDropped), static_cast<float>(s.analysisCount),
+        static_cast<float>(s.lastAnalysisMicros), static_cast<float>(s.maxAnalysisMicros)
     };
-    jfloatArray result = env->NewFloatArray(9);
-    env->SetFloatArrayRegion(result, 0, 9, values);
+    jfloatArray result = env->NewFloatArray(15);
+    env->SetFloatArrayRegion(result, 0, 15, values);
     return result;
 }
