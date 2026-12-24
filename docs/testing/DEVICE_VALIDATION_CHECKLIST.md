@@ -4,7 +4,7 @@
 Validar a captura de voz e a estimativa inicial de frequência fundamental (F0) em condições reais. Este roteiro complementa os testes automatizados; não substitui avaliação acústica especializada.
 
 ## Preparação e instalação
-- [ ] Abrir a [execução CI #66 aprovada](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51622600515).
+- [ ] Abrir a [execução CI #68 aprovada](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51623129078).
 - [ ] Na seção **Artifacts**, baixar `vocal-training-ai-debug`.
 - [ ] Extrair o ZIP e instalar `app-debug.apk`.
 - [ ] Registrar modelo do aparelho, versão Android, versão/build do app e rota de microfone utilizada (integrado ou externo).
@@ -43,21 +43,11 @@ Não force extensão, volume ou duração. Use notas confortáveis e interrompa 
 - Travamentos, aquecimento anormal ou encerramento inesperado.
 
 ## Registro de cada ocorrência
-Anotar:
-- Modelo do aparelho, versão Android e build do app.
-- Etapa do teste e comportamento observado.
-- Nota aproximada pretendida, se conhecida (notação por letras, ex.: A3, C4, F#4).
-- Tipo de emissão: sustentada, vibrato, glissando, pausa ou ataque.
-- Duração e frequência da ocorrência.
-- Se ocorreu uma vez ou repetidamente e se desapareceu ao reiniciar a análise.
+Anotar modelo do aparelho, versão Android e build; etapa e comportamento observado; nota aproximada (ex.: A3, C4, F#4); tipo de emissão; duração/frequência; e se o problema se repete após reiniciar a análise.
 
-Se possível, enviar gravação de tela e áudio de referência feitos pelo próprio usuário. O envio de áudio é opcional; não compartilhar gravações de terceiros sem autorização. Não incluir áudio privado em issues públicas do repositório.
+Se possível, enviar gravação de tela e áudio de referência feitos pelo próprio usuário. O envio de áudio é opcional. Não compartilhar gravações de terceiros sem autorização nem incluir áudio privado em issues públicas.
 
 ## Critério de conclusão
-A etapa só pode ser considerada validada após:
-- funcionamento estável de início/parada e ciclo de vida;
-- ausência de falhas recorrentes de oitava ou perda de detecção em notas sustentadas;
-- comportamento coerente em vibrato e glissando;
-- registro dos problemas restantes e decisão explícita sobre os limites conhecidos.
+A etapa só pode ser considerada validada após funcionamento estável de início/parada e ciclo de vida, ausência de falhas recorrentes em notas sustentadas, comportamento coerente em vibrato/glissando e registro dos problemas restantes.
 
 A aprovação do CI, isoladamente, não atende a estes critérios.
