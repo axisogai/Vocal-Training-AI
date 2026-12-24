@@ -8,7 +8,6 @@ namespace {
 constexpr float kFloor = 1.0e-6f;
 constexpr float kMinFrequency = 70.0f;
 constexpr float kMaxFrequency = 1000.0f;
-constexpr float kTwoPi = 6.28318530718f;
 
 float toDb(float value) {
     return 20.0f * std::log10(std::max(value, kFloor));
@@ -23,6 +22,7 @@ AudioEngine::~AudioEngine() {
 
 bool AudioEngine::start() {
     if (running_.load()) return true;
+    if (input_ || worker_.joinable()) stop();
 
     oboe::AudioStreamBuilder builder;
     builder.setDirection(oboe::Direction::Input)
