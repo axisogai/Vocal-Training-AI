@@ -81,6 +81,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
     bool clipped = false;
     const uint64_t write = writeIndex_.load(std::memory_order_relaxed);
     const uint64_t read = readIndex_.load(std::memory_order_acquire);
+    uint64_t acceptedFrames = 0;
 
     for (int32_t frame = 0; frame < numFrames; ++frame) {
         float mono = 0.0f;
@@ -93,9 +94,9 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         peak = std::max(peak, magnitude);
         clipped = clipped || magnitude >= 0.999f;
 
-        const uint64_t index = write + static_cast<uint64_t>(frame);
-        if (index - read < kRingSize) {
-            ring_[index % kRingSize] = mono;
+        if (write + acceptedFrames - read < kRingSize) {
+            ring_[(write + acceptedFrames) % kRingSize] = mono;
+            ++acceptedFrames;
         }
     }
 
@@ -104,9 +105,8 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
     peakDbfs_.store(toDb(peak), std::memory_order_relaxed);
     clipping_.store(clipped, std::memory_order_relaxed);
 
-    const uint64_t nextWrite = write + static_cast<uint64_t>(numFrames);
-    const uint64_t safeWrite = std::max(nextWrite, read + static_cast<uint64_t>(kRingSize));
-    writeIndex_.store(std::min(nextWrite, safeWrite), std::memory_order_release);
+    // When the consumer falls behind, drop input instead of overwriting unread samples.
+    writeIndex_.store(write + acceptedFrames, std::memory_order_release);
     return oboe::DataCallbackResult::Continue;
 }
 
