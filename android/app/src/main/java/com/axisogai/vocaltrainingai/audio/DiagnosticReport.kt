@@ -27,7 +27,7 @@ class DiagnosticReport {
     }
 
     fun record(snapshot: AudioSnapshot) {
-        if (startedAtEpochMs == 0L) return
+        if (startedAtEpochMs == 0L || stoppedAtEpochMs != 0L) return
         samples += DiagnosticSample(System.currentTimeMillis() - startedAtEpochMs, snapshot)
     }
 
