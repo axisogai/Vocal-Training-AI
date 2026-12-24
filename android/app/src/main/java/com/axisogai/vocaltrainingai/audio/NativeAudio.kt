@@ -6,6 +6,7 @@ data class AudioSnapshot(
     val f0Hz: Float = 0f,
     val cents: Float = 0f,
     val confidence: Float = 0f,
+    val windowRms: Float = 0f,
     val sampleRate: Int = 0,
     val channelCount: Int = 0,
     val clipping: Boolean = false,
@@ -26,14 +27,15 @@ object NativeAudio {
 
     fun snapshot(): AudioSnapshot {
         val v = readSnapshotNative()
-        if (v.size < 15) return AudioSnapshot()
+        if (v.size < 16) return AudioSnapshot()
         return AudioSnapshot(
             rmsDbfs = v[0].toFloat(), peakDbfs = v[1].toFloat(), f0Hz = v[2].toFloat(), cents = v[3].toFloat(),
-            confidence = v[4].toFloat(), sampleRate = v[5].toInt(), channelCount = v[6].toInt(),
-            clipping = v[7] >= .5, running = v[8] >= .5,
-            callbackCount = v[9].toLong(), framesCaptured = v[10].toLong(),
-            framesDropped = v[11].toLong(), analysisCount = v[12].toLong(),
-            lastAnalysisMicros = v[13].toLong(), maxAnalysisMicros = v[14].toLong(),
+            confidence = v[4].toFloat(), windowRms = v[5].toFloat(),
+            sampleRate = v[6].toInt(), channelCount = v[7].toInt(),
+            clipping = v[8] >= .5, running = v[9] >= .5,
+            callbackCount = v[10].toLong(), framesCaptured = v[11].toLong(),
+            framesDropped = v[12].toLong(), analysisCount = v[13].toLong(),
+            lastAnalysisMicros = v[14].toLong(), maxAnalysisMicros = v[15].toLong(),
         )
     }
 }
