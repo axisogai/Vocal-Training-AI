@@ -24,6 +24,12 @@ Atualizado em 2026-12-24.
 - [CI #67](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51623101018)
 - [CI #66](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51622600515)
 
+## Validação documental recente
+- CI #69: commit `d01ecc6`; sincronização do README com o artefato da CI #68 — aprovada.
+- CI #70: commit `24f1040`; registro das CI #67 e #68 no estado do projeto — aprovada.
+- CI #71: commit `c495975`; checklist físico apontando para o APK da CI #68 — aprovada.
+- As três execuções alteraram apenas documentação; não geraram uma nova versão funcional do aplicativo.
+
 ## Validação ainda pendente
 - Instalação e execução do APK em aparelho físico.
 - Precisão e estabilidade com voz real.
