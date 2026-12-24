@@ -2,47 +2,117 @@
 
 #include <cassert>
 #include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <vector>
 
 namespace {
-std::vector<float> sine(float frequency, int sampleRate = 48000, int count = 2048) {
+constexpr int kSampleRate = 48000;
+constexpr float kPi = 3.14159265358979323846f;
+
+std::vector<float> sine(float frequency, int sampleRate = kSampleRate, int count = 2048) {
     std::vector<float> samples(static_cast<size_t>(count));
-    constexpr float pi = 3.14159265358979323846f;
     for (int i = 0; i < count; ++i) {
-        samples[static_cast<size_t>(i)] = 0.7f * std::sin(2.0f * pi * frequency * static_cast<float>(i) / static_cast<float>(sampleRate));
+        samples[static_cast<size_t>(i)] =
+            0.7f * std::sin(2.0f * kPi * frequency * static_cast<float>(i) /
+                            static_cast<float>(sampleRate));
     }
     return samples;
 }
 
 void checkFrequency(float expectedHz) {
     const auto samples = sine(expectedHz);
-    const auto result = PitchDetector::analyze(samples.data(), static_cast<uint32_t>(samples.size()), 48000);
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 2.0f) {
         std::cerr << "Expected " << expectedHz << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
     assert(result.confidence >= 0.55f);
 }
-}
 
 void checkHarmonicFrequency(float expectedHz) {
-    constexpr int sampleRate = 48000;
     constexpr int count = 2048;
-    constexpr float pi = 3.14159265358979323846f;
     std::vector<float> samples(static_cast<size_t>(count));
     for (int i = 0; i < count; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(sampleRate);
+        const float t = static_cast<float>(i) / static_cast<float>(kSampleRate);
         samples[static_cast<size_t>(i)] =
-            0.70f * std::sin(2.0f * pi * expectedHz * t) +
-            0.35f * std::sin(4.0f * pi * expectedHz * t) +
-            0.20f * std::sin(6.0f * pi * expectedHz * t);
+            0.70f * std::sin(2.0f * kPi * expectedHz * t) +
+            0.35f * std::sin(4.0f * kPi * expectedHz * t) +
+            0.20f * std::sin(6.0f * kPi * expectedHz * t);
     }
-    const auto result = PitchDetector::analyze(samples.data(), static_cast<uint32_t>(samples.size()), sampleRate);
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 3.0f) {
-        std::cerr << "Expected harmonic fundamental " << expectedHz << " Hz, got " << result.f0Hz << " Hz\n";
+        std::cerr << "Expected harmonic fundamental " << expectedHz
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
+}
+
+void checkAmplitudeEnvelope() {
+    constexpr int count = 4096;
+    std::vector<float> samples(static_cast<size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(count);
+        const float envelope = 0.15f + 0.85f * t;
+        samples[static_cast<size_t>(i)] =
+            envelope * std::sin(2.0f * kPi * 220.0f *
+                                static_cast<float>(i) / static_cast<float>(kSampleRate));
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    assert(result.f0Hz > 0.0f);
+    assert(std::abs(result.f0Hz - 220.0f) < 4.0f);
+}
+
+void checkClippedTone() {
+    auto samples = sine(220.0f, kSampleRate, 4096);
+    for (float& sample : samples) {
+        sample = std::clamp(sample * 2.0f, -0.45f, 0.45f);
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    assert(result.f0Hz > 0.0f);
+    assert(std::abs(result.f0Hz - 220.0f) < 4.0f);
+}
+
+void checkVibratoWindow() {
+    constexpr int count = 4096;
+    constexpr float centerHz = 220.0f;
+    constexpr float vibratoDepth = 0.02f;
+    constexpr float vibratoRateHz = 5.0f;
+    std::vector<float> samples(static_cast<size_t>(count));
+    float phase = 0.0f;
+    for (int i = 0; i < count; ++i) {
+        const float time = static_cast<float>(i) / static_cast<float>(kSampleRate);
+        const float instantaneousHz = centerHz *
+            (1.0f + vibratoDepth * std::sin(2.0f * kPi * vibratoRateHz * time));
+        samples[static_cast<size_t>(i)] = 0.7f * std::sin(phase);
+        phase += 2.0f * kPi * instantaneousHz / static_cast<float>(kSampleRate);
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    assert(result.f0Hz > 0.0f);
+    // A single analysis frame should remain near the vibrato's central pitch.
+    assert(std::abs(result.f0Hz - centerHz) < 8.0f);
+}
+
+void checkNoiseDoesNotLookHighlyConfident() {
+    constexpr int count = 4096;
+    std::vector<float> samples(static_cast<size_t>(count));
+    uint32_t state = 0x12345678u;
+    for (float& sample : samples) {
+        state = state * 1664525u + 1013904223u;
+        const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                           static_cast<float>(0x01000000u);
+        sample = (unit * 2.0f - 1.0f) * 0.25f;
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    // Noise may yield a candidate period, but must not look like a reliable voiced frame.
+    assert(result.confidence < 0.55f);
+}
 }
 
 int main() {
@@ -54,9 +124,14 @@ int main() {
     checkFrequency(1000.0f);
     checkFrequency(70.0f);
     checkHarmonicFrequency(220.0f);
+    checkAmplitudeEnvelope();
+    checkClippedTone();
+    checkVibratoWindow();
+    checkNoiseDoesNotLookHighlyConfident();
 
     std::vector<float> silence(4096, 0.0f);
-    const auto silentResult = PitchDetector::analyze(silence.data(), static_cast<uint32_t>(silence.size()), 48000);
+    const auto silentResult = PitchDetector::analyze(
+        silence.data(), static_cast<uint32_t>(silence.size()), kSampleRate);
     assert(silentResult.f0Hz == 0.0f);
     assert(silentResult.confidence == 0.0f);
 
