@@ -19,7 +19,13 @@ Atualizado em 2026-12-24.
 ## Validação automatizada
 - CI #56: aprovado no commit `bce0cf2`; testes nativos, testes Kotlin, compilação Android e APK publicados.
 - CI #57: aprovado no commit `812e2be`; testes nativos, testes Kotlin, compilação Android e APK publicados.
+- CI #58: aprovada; execução documental no commit `4077161`.
+- CI #59: aprovada; atualização do README no commit `14e3b32`.
+- CI #60: aprovada; atualização do roadmap no commit `ff7884c`; job `build` concluído com sucesso.
 - CI #55 falhou nos testes Kotlin porque foi executado no commit intermediário que alterou a implementação antes da atualização dos testes. A execução seguinte #56, com implementação e testes alinhados, passou integralmente.
+- CI #60: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51619812339
+- CI #59: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51619806256
+- CI #58: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51619771310
 - CI #57: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51618489377
 - CI #56: https://github.com/axisogai/Vocal-Training-AI/actions/runs/51618467164
 
@@ -31,7 +37,7 @@ Atualizado em 2026-12-24.
 - Compatibilidade entre microfones e dispositivos.
 
 ## Próxima etapa
-1. Instalar o APK da CI #57 e validar permissão do microfone, início/fim da captura e retorno do app do segundo plano.
+1. Instalar o APK da CI #60 (ou de uma execução aprovada posterior) e validar permissão do microfone, início/fim da captura e retorno do app do segundo plano.
 2. Registrar notas sustentadas em região confortável grave, média e aguda, sem forçar a voz.
 3. Verificar saltos de oitava, perda de detecção, oscilação excessiva e travamentos.
 4. Verificar se o vibrato natural é preservado e se as transições de pitch respondem sem atraso perceptível.
