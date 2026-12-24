@@ -70,7 +70,7 @@ AudioEngine::Snapshot AudioEngine::snapshot() const {
     return {
         rmsDbfs_.load(), peakDbfs_.load(), f0Hz_.load(), cents_.load(),
         confidence_.load(), candidateScore_.load(), windowRms_.load(), sampleRate_.load(),
-        clipping_.load(), running_.load(),
+        channelCount_.load(), clipping_.load(), running_.load(),
         callbackCount_.load(), framesCaptured_.load(), framesDropped_.load(),
         analysisCount_.load(), lastAnalysisMicros_.load(), maxAnalysisMicros_.load()
     };
