@@ -27,7 +27,7 @@ Atualizado em 2026-12-24.
 - CI #74: commit `abd4e3e`; entradas inválidas, sinal constante e buffer mínimo — aprovada.
 - CI #75: commit `a09051e`; teste de sinal constante e buffer mínimo — aprovada.
 - CI #76: commit `376cb74`; rejeição de amostras não finitas (`NaN`/infinito) no detector — aprovada.
-- CI #77–#79: correções de formatação dos testes após a inclusão do caso não finito — aprovadas.
+- CI #77–#79: tentativas intermediárias de correção de formatação dos testes — falharam; os problemas foram corrigidos e a CI #80 passou.
 - CI #80: commit `eebe4aa`; fonte dos testes normalizada e diagnósticos corrigidos — aprovada.
 - [CI #76 — APK debug atualizado](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51631361895)
 - [CI #80](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51631445481)
