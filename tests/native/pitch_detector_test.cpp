@@ -406,6 +406,25 @@ void checkNoiseOnlyThresholdSweep() {
     }
 }
 
+void checkWindowRmsMeasurement() {
+    constexpr int count = 4096;
+    constexpr float amplitude = 0.5f;
+    constexpr float dcOffset = 0.2f;
+    std::vector<float> samples(static_cast<size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        samples[static_cast<size_t>(i)] = dcOffset + amplitude *
+            std::sin(2.0f * kPi * 220.0f * static_cast<float>(i) /
+                     static_cast<float>(kSampleRate));
+    }
+    const auto result = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    const float expectedRms = amplitude / std::sqrt(2.0f);
+    assert(result.f0Hz > 0.0f);
+    assert(std::abs(result.windowRms - expectedRms) < 0.002f);
+    std::cout << "YIN window_rms=" << result.windowRms
+              << " expected=" << expectedRms << "\\n";
+}
+
 void checkNoiseDoesNotLookHighlyConfident() {
     constexpr int count = 4096;
     std::vector<float> samples(static_cast<size_t>(count));
@@ -453,6 +472,7 @@ int main() {
     checkThresholdSweepDiagnostics();
     checkThresholdSweepAcrossNoiseLevels();
     checkNoiseOnlyThresholdSweep();
+    checkWindowRmsMeasurement();
     checkNoiseDoesNotLookHighlyConfident();
 
     std::vector<float> silence(4096, 0.0f);
