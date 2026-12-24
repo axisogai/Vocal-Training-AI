@@ -28,5 +28,10 @@ Todos os eventos usam relógio monotônico da sessão, unidade explícita, orige
 - noise_estimate_dbfs
 - input_latency_ms (quando mensurável)
 
+## Métrica experimental da janela YIN
+- `window_rms`: RMS linear (amplitude normalizada; 1.0 = full scale) calculado após remoção da média, sobre exatamente a janela entregue ao detector YIN.
+- `rms_dbfs`: RMS em dBFS do callback de captura; representa outro intervalo temporal e não deve ser comparado diretamente com `window_rms`.
+- `window_rms` é exportado nos diagnósticos JSON/CSV para correlacionar energia e decisões de vozeamento; não altera a aceitação de pitch nem a interface.
+
 ## Regras
 Não converter silêncio em nota. Confidence não equivale à pontuação musical. Preservar timestamps originais para sincronização e comparação.
