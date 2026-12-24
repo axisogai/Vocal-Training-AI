@@ -2,6 +2,7 @@ package com.axisogai.vocaltrainingai
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -11,16 +12,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.axisogai.vocaltrainingai.audio.AudioSnapshot
+import com.axisogai.vocaltrainingai.audio.DiagnosticReport
 import com.axisogai.vocaltrainingai.audio.NativeAudio
 import com.axisogai.vocaltrainingai.audio.PitchMath
 import kotlinx.coroutines.delay
@@ -40,14 +42,29 @@ private fun VocalTrainingApp() {
     val lifecycleOwner = LocalLifecycleOwner.current
     var isRunning by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var exportMessage by remember { mutableStateOf<String?>(null) }
     var snapshot by remember { mutableStateOf(AudioSnapshot()) }
+    var pendingExport by remember { mutableStateOf("") }
+    val diagnosticReport = remember { DiagnosticReport() }
+
+    val jsonExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? -> saveExport(uri, pendingExport, context) { exportMessage = it } }
+    val csvExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri: Uri? -> saveExport(uri, pendingExport, context) { exportMessage = it } }
+
+    fun stopCapture() {
+        NativeAudio.stop()
+        snapshot = NativeAudio.snapshot()
+        diagnosticReport.record(snapshot)
+        diagnosticReport.stop()
+        isRunning = false
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                NativeAudio.stop()
-                isRunning = false
-            }
+            if (event == Lifecycle.Event.ON_STOP && isRunning) stopCapture()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -56,19 +73,25 @@ private fun VocalTrainingApp() {
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             isRunning = NativeAudio.start()
-            error = if (isRunning) null else "Não foi possível iniciar a captura de áudio."
+            if (isRunning) {
+                diagnosticReport.start()
+                error = null
+                exportMessage = null
+            } else error = "Não foi possível iniciar a captura de áudio."
         } else error = "A permissão do microfone é necessária para analisar a voz."
     }
 
     LaunchedEffect(isRunning) {
         while (isRunning) {
+            delay(100)
             snapshot = NativeAudio.snapshot()
+            diagnosticReport.record(snapshot)
             if (!snapshot.running) {
                 isRunning = false
+                diagnosticReport.stop()
                 error = "A captura foi interrompida pelo sistema de áudio."
                 break
             }
-            delay(100)
         }
     }
 
@@ -111,16 +134,51 @@ private fun VocalTrainingApp() {
                 Button(
                     onClick = {
                         if (isRunning) {
-                            NativeAudio.stop()
-                            isRunning = false
-                            snapshot = NativeAudio.snapshot()
+                            stopCapture()
                         } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                             isRunning = NativeAudio.start()
-                            error = if (isRunning) null else "Não foi possível iniciar a captura de áudio."
+                            if (isRunning) {
+                                diagnosticReport.start()
+                                error = null
+                                exportMessage = null
+                            } else error = "Não foi possível iniciar a captura de áudio."
                         } else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (isRunning) "Parar análise" else "Iniciar análise") }
+
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1A2528)),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("RELATÓRIO DE DIAGNÓSTICO", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Registra métricas numéricas durante a análise. Nenhum áudio ou gravação de voz é armazenado.",
+                            style = MaterialTheme.typography.bodySmall, color = Color.LightGray,
+                        )
+                        Text("Amostras coletadas: ${diagnosticReport.sampleCount}", style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                enabled = !isRunning && diagnosticReport.sampleCount > 0,
+                                onClick = {
+                                    pendingExport = diagnosticReport.toJson(context)
+                                    jsonExportLauncher.launch("vocal-diagnostics.json")
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Exportar JSON") }
+                            OutlinedButton(
+                                enabled = !isRunning && diagnosticReport.sampleCount > 0,
+                                onClick = {
+                                    pendingExport = diagnosticReport.toCsv()
+                                    csvExportLauncher.launch("vocal-diagnostics.csv")
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Exportar CSV") }
+                        }
+                        exportMessage?.let { Text(it, color = Color(0xFF7CDBD2), style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
 
                 Text(
                     "Leitura experimental de frequência fundamental. Ainda não é uma avaliação vocal nem uma classificação de técnica.",
@@ -131,6 +189,21 @@ private fun VocalTrainingApp() {
     }
 }
 
+private fun saveExport(uri: Uri?, content: String, context: android.content.Context, onResult: (String) -> Unit) {
+    if (uri == null) {
+        onResult("Exportação cancelada.")
+        return
+    }
+    runCatching {
+        context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(content) }
+            ?: error("Não foi possível abrir o destino escolhido.")
+    }.onSuccess {
+        onResult("Relatório salvo. Anexe o arquivo nesta conversa para análise.")
+    }.onFailure {
+        onResult("Falha ao salvar o relatório: ${it.localizedMessage ?: "erro desconhecido"}")
+    }
+}
+
 @Composable
 private fun MetricRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -138,4 +211,3 @@ private fun MetricRow(label: String, value: String) {
         Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }
-
