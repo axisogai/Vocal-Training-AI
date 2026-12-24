@@ -16,7 +16,10 @@ PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32
     if (samples == nullptr || rate <= 0 || count < 512) return result;
 
     float mean = 0.0f;
-    for (uint32_t i = 0; i < count; ++i) mean += samples[i];
+    for (uint32_t i = 0; i < count; ++i) {
+        if (!std::isfinite(samples[i])) return result;
+        mean += samples[i];
+    }
     mean /= static_cast<float>(count);
 
     float energy = 0.0f;
