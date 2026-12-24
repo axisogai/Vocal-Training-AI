@@ -19,7 +19,7 @@ Aplicativo inteligente de treinamento, análise e desenvolvimento vocal.
 - `audio-engine/`, `ai-models/`, `backend/`: módulos planejados para extração conforme evolução.
 
 ## Estado atual
-O Protótipo 01 contém captura nativa Oboe, métricas RMS/pico/clipping, estimativa experimental de frequência fundamental baseada em YIN e exibição de nota/cents. As notas aparecem por letras (ex.: A4), não por nomes por extenso. Testes nativos e Kotlin, compilação Android e publicação de APK debug passaram na CI #57.
+O Protótipo 01 contém captura nativa Oboe, métricas RMS/pico/clipping, estimativa experimental de frequência fundamental baseada em YIN e exibição de nota/cents. As notas aparecem por letras (ex.: A4), não por nomes por extenso. Testes nativos e Kotlin, compilação Android e publicação de APK debug passaram na CI #68.
 
 A validação em aparelho físico ainda está pendente. A aprovação da CI não comprova precisão com voz real, latência percebida ou comportamento em diferentes microfones.
 
