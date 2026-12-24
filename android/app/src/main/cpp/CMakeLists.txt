@@ -10,4 +10,4 @@ add_library(vocal_audio SHARED
 
 target_compile_features(vocal_audio PRIVATE cxx_std_20)
 target_compile_options(vocal_audio PRIVATE -Wall -Wextra -Werror=return-type)
-target_link_libraries(vocal_audio PRIVATE oboe log)
+target_link_libraries(vocal_audio PRIVATE oboe::oboe log)
