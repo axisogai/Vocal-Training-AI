@@ -4,7 +4,8 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 
 object PitchMath {
-    private val noteNames = listOf("Dó", "Dó♯", "Ré", "Ré♯", "Mi", "Fá", "Fá♯", "Sol", "Sol♯", "Lá", "Lá♯", "Si")
+    // International note-letter notation: C, C#, D, D#, E, F, F#, G, G#, A, A#, B.
+    private val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
     fun midiNumber(frequencyHz: Float): Int? {
         if (!frequencyHz.isFinite() || frequencyHz <= 0f) return null
