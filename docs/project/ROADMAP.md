@@ -13,7 +13,8 @@
 - [x] Estimativa experimental de F0 e conversão para nota/cents.
 - [x] Exibição em tempo real da nota com notação por letras (ex.: A4, C#4).
 - [x] Testes sintéticos iniciais de pitch, vibrato, ruído, clipping, ataques e decaimentos.
-- [ ] Calibração assistida de ambiente/microfone.
+- [x] Especificação da calibração assistida de ambiente/microfone (`docs/testing/MICROPHONE_CALIBRATION.md`).
+- [ ] Implementar calibração assistida após validação física básica.
 - [ ] Medição de latência ponta a ponta, underruns, CPU e bateria em aparelhos reais.
 - [ ] Validação de estabilidade e precisão com voz real.
 - [ ] Gravação e reprodução.
