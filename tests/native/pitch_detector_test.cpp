@@ -314,9 +314,9 @@ void checkThresholdSweepDiagnostics() {
                   << " noise_accepted=" << noiseAccepted
                   << " rejected_candidate_score=" << noiseResult.candidateScore
                   << " rejected_confidence=" << noiseResult.confidence << "\n";
-        if (noiseResult.f0Hz == 0.0f) {
-            assert(noiseResult.confidence == 0.0f);
-        }
+        assert(voiceCorrect);
+        assert(!noiseAccepted);
+        assert(noiseResult.confidence == 0.0f);
     }
 
     const auto invalidLow = PitchDetector::analyzeWithThreshold(
@@ -362,6 +362,18 @@ void checkThresholdSweepAcrossNoiseLevels() {
                       << " f0_hz=" << result.f0Hz
                       << " confidence=" << result.confidence
                       << " candidate_score=" << result.candidateScore << "\n";
+
+            const bool expectedAccepted =
+                (noiseAmplitude <= 0.15f) ||
+                (noiseAmplitude == 0.30f && threshold >= 0.20f);
+            assert(accepted == expectedAccepted);
+            if (expectedAccepted) {
+                assert(correct);
+                assert(std::abs(result.f0Hz - expectedHz) < 5.0f);
+            } else {
+                assert(result.f0Hz == 0.0f);
+                assert(result.confidence == 0.0f);
+            }
         }
     }
 }
@@ -402,6 +414,7 @@ void checkNoiseOnlyThresholdSweep() {
                       << " false_pitch_accepts=" << accepted
                       << " seeds=8"
                       << " highest_confidence=" << highestConfidence << "\n";
+            assert(accepted == 0);
         }
     }
 }
