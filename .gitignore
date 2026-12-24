@@ -1,0 +1,43 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+.externalNativeBuild/
+
+# Native builds
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Audio and model artifacts
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.pt
+*.pth
+*.onnx
+*.tflite
+datasets/raw/
+datasets/processed/
+models/checkpoints/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+secrets/
