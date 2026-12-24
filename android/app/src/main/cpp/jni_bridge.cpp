@@ -25,7 +25,7 @@ Java_com_axisogai_vocaltrainingai_audio_NativeAudio_stop(JNIEnv*, jobject) {
     if (gEngine) gEngine->stop();
 }
 
-extern "C" JNIEXPORT jfloatArray JNICALL
+extern "C" JNIEXPORT jdoubleArray JNICALL
 Java_com_axisogai_vocaltrainingai_audio_NativeAudio_readSnapshotNative(JNIEnv* env, jobject) {
     std::lock_guard<std::mutex> lock(gMutex);
     const auto s = engine().snapshot();
