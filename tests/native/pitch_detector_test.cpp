@@ -27,8 +27,7 @@ void checkFrequency(float expectedHz) {
     const auto result = PitchDetector::analyze(
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 2.0f) {
-        std::cerr << "Expected " << expectedHz << " Hz, got " << result.f0Hz << " Hz
-";
+        std::cerr << "Expected " << expectedHz << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
     assert(result.confidence >= 0.55f);
@@ -40,8 +39,7 @@ void checkFrequencyAtRate(float expectedHz, int sampleRate) {
         samples.data(), static_cast<uint32_t>(samples.size()), sampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 2.0f) {
         std::cerr << "At " << sampleRate << " Hz sample rate, expected "
-                  << expectedHz << " Hz, got " << result.f0Hz << " Hz
-";
+                  << expectedHz << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
     assert(result.confidence >= 0.55f);
@@ -61,8 +59,7 @@ void checkHarmonicFrequency(float expectedHz) {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 3.0f) {
         std::cerr << "Expected harmonic fundamental " << expectedHz
-                  << " Hz, got " << result.f0Hz << " Hz
-";
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -257,7 +254,6 @@ int main() {
     assert(silentResult.f0Hz == 0.0f);
     assert(silentResult.confidence == 0.0f);
 
-    std::cout << "Pitch detector synthetic tests passed
-";
+    std::cout << "Pitch detector synthetic tests passed\n";
     return 0;
 }
