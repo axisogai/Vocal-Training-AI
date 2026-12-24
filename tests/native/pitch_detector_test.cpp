@@ -4,7 +4,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
+#include <iostream>\n#include <limits>
 #include <vector>
 
 namespace {
@@ -171,6 +171,21 @@ void checkInvalidInputReturnsNoPitch() {
 }
 
 
+void checkNonFiniteInputReturnsNoPitch() {
+    auto samples = sine(220.0f, kSampleRate, 4096);
+    samples[100] = std::numeric_limits<float>::quiet_NaN();
+    const auto nanResult = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    assert(nanResult.f0Hz == 0.0f);
+    assert(nanResult.confidence == 0.0f);
+
+    samples[100] = std::numeric_limits<float>::infinity();
+    const auto infinityResult = PitchDetector::analyze(
+        samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
+    assert(infinityResult.f0Hz == 0.0f);
+    assert(infinityResult.confidence == 0.0f);
+}
+
 void checkConstantSignalReturnsNoPitch() {
     constexpr int count = 4096;
     std::vector<float> samples(static_cast<size_t>(count), 0.35f);
@@ -226,7 +241,7 @@ int main() {
     checkClippedTone();
     checkDcOffsetAndLowAmplitude();
     checkInvalidInputReturnsNoPitch();
-    checkConstantSignalReturnsNoPitch();
+    checkConstantSignalReturnsNoPitch();\n    checkNonFiniteInputReturnsNoPitch();
     checkMinimumSupportedBuffer();
     checkVibratoWindow();
     checkNoiseDoesNotLookHighlyConfident();
