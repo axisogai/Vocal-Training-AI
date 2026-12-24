@@ -36,6 +36,9 @@ Atualizado em 2026-12-24.
 - Latência ponta a ponta, underruns, CPU e consumo de bateria.
 - Compatibilidade entre microfones e dispositivos.
 
+## Trabalho documental adicional
+- Especificação da calibração assistida publicada em `docs/testing/MICROPHONE_CALIBRATION.md`; define fluxo, métricas, privacidade, limites e critérios de teste. A implementação permanece condicionada à validação física básica.
+
 ## Próxima etapa
 1. Instalar o APK da CI #60 (ou de uma execução aprovada posterior) e validar permissão do microfone, início/fim da captura e retorno do app do segundo plano.
 2. Registrar notas sustentadas em região confortável grave, média e aguda, sem forçar a voz.
