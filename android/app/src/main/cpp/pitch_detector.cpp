@@ -33,6 +33,7 @@ PitchEstimate PitchDetector::analyzeWithThreshold(
         const float value = samples[i] - mean;
         energy += value * value;
     }
+    result.windowRms = std::sqrt(energy / static_cast<float>(count));
     if (energy / static_cast<float>(count) < 1.0e-7f) return result;
 
     const int minLag = std::max(2, static_cast<int>(rate / kMaxFrequency));
