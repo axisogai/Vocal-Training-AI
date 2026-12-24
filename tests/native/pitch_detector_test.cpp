@@ -313,7 +313,7 @@ void checkThresholdSweepDiagnostics() {
                   << " voiced_correct=" << voiceCorrect
                   << " noise_accepted=" << noiseAccepted
                   << " rejected_candidate_score=" << noiseResult.candidateScore
-                  << " rejected_confidence=" << noiseResult.confidence << "\\n";
+                  << " rejected_confidence=" << noiseResult.confidence << "\n";
         if (noiseResult.f0Hz == 0.0f) {
             assert(noiseResult.confidence == 0.0f);
         }
