@@ -109,7 +109,6 @@ private fun VocalTrainingApp() {
                 error?.let { Text(it, color = Color(0xFFFF8A80)) }
 
                 Button(
-                    Modifier.fillMaxWidth(),
                     onClick = {
                         if (isRunning) {
                             NativeAudio.stop()
@@ -120,6 +119,7 @@ private fun VocalTrainingApp() {
                             error = if (isRunning) null else "Não foi possível iniciar a captura de áudio."
                         } else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     },
+                    modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (isRunning) "Parar análise" else "Iniciar análise") }
 
                 Text(
