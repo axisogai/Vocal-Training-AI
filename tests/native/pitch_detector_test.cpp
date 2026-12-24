@@ -315,8 +315,11 @@ void checkThresholdSweepDiagnostics() {
                   << " rejected_candidate_score=" << noiseResult.candidateScore
                   << " rejected_confidence=" << noiseResult.confidence << "\n";
         assert(voiceCorrect);
+        assert(std::abs(voiceResult.candidateScore - voiceResult.confidence) < 1.0e-6f);
         assert(!noiseAccepted);
         assert(noiseResult.confidence == 0.0f);
+        assert(std::isfinite(noiseResult.candidateScore));
+        assert(noiseResult.candidateScore >= 0.0f && noiseResult.candidateScore <= 1.0f);
     }
 
     const auto invalidLow = PitchDetector::analyzeWithThreshold(
