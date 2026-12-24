@@ -4,7 +4,7 @@
 Validar a captura de voz e a estimativa inicial de frequência fundamental (F0) em condições reais. Este roteiro complementa os testes automatizados; não substitui avaliação acústica especializada.
 
 ## Preparação e instalação
-- [ ] Abrir a [execução CI #68 aprovada](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51623129078).
+- [ ] Abrir a [execução CI #76 aprovada](https://github.com/axisogai/Vocal-Training-AI/actions/runs/51631361895).
 - [ ] Na seção **Artifacts**, baixar `vocal-training-ai-debug`.
 - [ ] Extrair o ZIP e instalar `app-debug.apk`.
 - [ ] Registrar modelo do aparelho, versão Android, versão/build do app e rota de microfone utilizada (integrado ou externo).
