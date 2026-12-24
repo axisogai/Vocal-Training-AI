@@ -38,7 +38,8 @@ void checkFrequencyAtRate(float expectedHz, int sampleRate) {
         samples.data(), static_cast<uint32_t>(samples.size()), sampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 2.0f) {
         std::cerr << "At " << sampleRate << " Hz sample rate, expected "
-                  << expectedHz << " Hz, got " << result.f0Hz << " Hz\\n";
+                  << expectedHz << " Hz, got " << result.f0Hz << " Hz
+";
         std::abort();
     }
     assert(result.confidence >= 0.55f);
