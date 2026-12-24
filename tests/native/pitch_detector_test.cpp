@@ -40,7 +40,7 @@ void checkHarmonicFrequency(float expectedHz) {
     }
     const auto result = PitchDetector::analyze(samples.data(), static_cast<uint32_t>(samples.size()), sampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - expectedHz) > 3.0f) {
-        std::cerr << "Expected harmonic fundamental " << expectedHz << " Hz, got " << result.f0Hz << " Hz\\n";
+        std::cerr << "Expected harmonic fundamental " << expectedHz << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
