@@ -223,7 +223,7 @@ void checkVowelLikeWeakFundamental() {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
         std::cerr << "Weak-fundamental vowel expected " << fundamental
-                  << " Hz, got " << result.f0Hz << " Hz\\n";
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -248,7 +248,7 @@ void checkNoisyVoicedVowel() {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
         std::cerr << "Noisy voiced vowel expected " << fundamental
-                  << " Hz, got " << result.f0Hz << " Hz\\n";
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -271,9 +271,60 @@ void checkShortGlissandoWindow() {
     // Either a plausible pitch in the sweep or a rejection is safer than an octave error.
     if (result.f0Hz > 0.0f &&
         (result.f0Hz < startHz * 0.90f || result.f0Hz > endHz * 1.10f)) {
-        std::cerr << "Glissando produced implausible pitch " << result.f0Hz << " Hz\\n";
+        std::cerr << "Glissando produced implausible pitch " << result.f0Hz << " Hz\n";
         std::abort();
     }
+}
+
+
+void checkThresholdSweepDiagnostics() {
+    constexpr int count = 4096;
+    constexpr float expectedHz = 196.0f;
+    std::vector<float> voiced(static_cast<size_t>(count));
+    uint32_t state = 0xA341316Cu;
+    for (int i = 0; i < count; ++i) {
+        const float time = static_cast<float>(i) / static_cast<float>(kSampleRate);
+        state = state * 1664525u + 1013904223u;
+        const float noise = (static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                             static_cast<float>(0x01000000u) - 0.5f) * 0.10f;
+        voiced[static_cast<size_t>(i)] =
+            0.35f * std::sin(2.0f * kPi * expectedHz * time) +
+            0.30f * std::sin(4.0f * kPi * expectedHz * time + 0.3f) +
+            0.18f * std::sin(6.0f * kPi * expectedHz * time + 0.6f) + noise;
+    }
+
+    std::vector<float> noiseOnly(static_cast<size_t>(count));
+    for (float& sample : noiseOnly) {
+        state = state * 1664525u + 1013904223u;
+        const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                           static_cast<float>(0x01000000u);
+        sample = (unit * 2.0f - 1.0f) * 0.25f;
+    }
+
+    for (const float threshold : {0.10f, 0.15f, 0.20f, 0.25f}) {
+        const auto voiceResult = PitchDetector::analyzeWithThreshold(
+            voiced.data(), static_cast<uint32_t>(voiced.size()), kSampleRate, threshold);
+        const auto noiseResult = PitchDetector::analyzeWithThreshold(
+            noiseOnly.data(), static_cast<uint32_t>(noiseOnly.size()), kSampleRate, threshold);
+        const bool voiceCorrect = voiceResult.f0Hz > 0.0f &&
+            std::abs(voiceResult.f0Hz - expectedHz) < 5.0f;
+        const bool noiseAccepted = noiseResult.f0Hz > 0.0f;
+        std::cout << "YIN threshold=" << threshold
+                  << " voiced_correct=" << voiceCorrect
+                  << " noise_accepted=" << noiseAccepted
+                  << " rejected_candidate_score=" << noiseResult.candidateScore
+                  << " rejected_confidence=" << noiseResult.confidence << "\\n";
+        if (noiseResult.f0Hz == 0.0f) {
+            assert(noiseResult.confidence == 0.0f);
+        }
+    }
+
+    const auto invalidLow = PitchDetector::analyzeWithThreshold(
+        voiced.data(), static_cast<uint32_t>(voiced.size()), kSampleRate, 0.0f);
+    const auto invalidHigh = PitchDetector::analyzeWithThreshold(
+        voiced.data(), static_cast<uint32_t>(voiced.size()), kSampleRate, 1.0f);
+    assert(invalidLow.f0Hz == 0.0f && invalidLow.confidence == 0.0f);
+    assert(invalidHigh.f0Hz == 0.0f && invalidHigh.confidence == 0.0f);
 }
 
 void checkNoiseDoesNotLookHighlyConfident() {
@@ -320,6 +371,7 @@ int main() {
     checkVowelLikeWeakFundamental();
     checkNoisyVoicedVowel();
     checkShortGlissandoWindow();
+    checkThresholdSweepDiagnostics();
     checkNoiseDoesNotLookHighlyConfident();
 
     std::vector<float> silence(4096, 0.0f);
