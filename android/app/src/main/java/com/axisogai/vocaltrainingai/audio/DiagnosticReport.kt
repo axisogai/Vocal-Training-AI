@@ -65,6 +65,7 @@ class DiagnosticReport {
                 .put("note", if (s.f0Hz > 0f) PitchMath.noteName(s.f0Hz) else JSONObject.NULL)
                 .put("cents", s.cents.toDouble())
                 .put("confidence", s.confidence.toDouble())
+                .put("candidate_score", s.candidateScore.toDouble())
                 .put("window_rms", s.windowRms.toDouble())
                 .put("rms_dbfs", s.rmsDbfs.toDouble())
                 .put("peak_dbfs", s.peakDbfs.toDouble())
@@ -84,12 +85,12 @@ class DiagnosticReport {
     }
 
     fun toCsv(): String = buildString {
-        appendLine("elapsed_ms,frequency_hz,note,cents,confidence,window_rms,rms_dbfs,peak_dbfs,clipping,sample_rate_hz,channels,running,callback_count,frames_captured,frames_dropped,analysis_count,last_analysis_us,max_analysis_us")
+        appendLine("elapsed_ms,frequency_hz,note,cents,confidence,candidate_score,window_rms,rms_dbfs,peak_dbfs,clipping,sample_rate_hz,channels,running,callback_count,frames_captured,frames_dropped,analysis_count,last_analysis_us,max_analysis_us")
         samples.forEach { sample ->
             val s = sample.snapshot
             val note = if (s.f0Hz > 0f) PitchMath.noteName(s.f0Hz) else ""
             appendLine(listOf(
-                sample.elapsedMs, s.f0Hz, note, s.cents, s.confidence, s.windowRms, s.rmsDbfs,
+                sample.elapsedMs, s.f0Hz, note, s.cents, s.confidence, s.candidateScore, s.windowRms, s.rmsDbfs,
                 s.peakDbfs, s.clipping, s.sampleRate, s.channelCount, s.running,
                 s.callbackCount, s.framesCaptured, s.framesDropped, s.analysisCount,
                 s.lastAnalysisMicros, s.maxAnalysisMicros
