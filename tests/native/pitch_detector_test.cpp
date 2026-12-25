@@ -276,6 +276,44 @@ void checkShortGlissandoWindow() {
     }
 }
 
+void checkWindowTelemetry() {
+    auto voiced = sine(220.0f, kSampleRate, 4096);
+    const auto voicedResult = PitchDetector::analyze(
+        voiced.data(), static_cast<uint32_t>(voiced.size()), kSampleRate);
+    assert(voicedResult.f0Hz > 0.0f);
+    assert(std::abs(voicedResult.candidateScore - voicedResult.confidence) < 1.0e-6f);
+
+    float mean = 0.0f;
+    for (float sample : voiced) mean += sample;
+    mean /= static_cast<float>(voiced.size());
+    float energy = 0.0f;
+    for (float sample : voiced) {
+        const float centered = sample - mean;
+        energy += centered * centered;
+    }
+    const float expectedRms = std::sqrt(energy / static_cast<float>(voiced.size()));
+    assert(std::abs(voicedResult.windowRms - expectedRms) < 1.0e-6f);
+
+    std::vector<float> noise(4096);
+    uint32_t state = 0x12345678u;
+    for (float& sample : noise) {
+        state = state * 1664525u + 1013904223u;
+        const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                           static_cast<float>(0x01000000u);
+        sample = (unit * 2.0f - 1.0f) * 0.25f;
+    }
+    const auto noiseResult = PitchDetector::analyze(
+        noise.data(), static_cast<uint32_t>(noise.size()), kSampleRate);
+    assert(std::isfinite(noiseResult.windowRms) && noiseResult.windowRms > 0.0f);
+    assert(std::isfinite(noiseResult.candidateScore));
+    assert(noiseResult.candidateScore >= 0.0f && noiseResult.candidateScore <= 1.0f);
+    if (noiseResult.f0Hz > 0.0f) {
+        assert(std::abs(noiseResult.candidateScore - noiseResult.confidence) < 1.0e-6f);
+    } else {
+        assert(noiseResult.confidence == 0.0f);
+    }
+}
+
 void checkNoiseDoesNotLookHighlyConfident() {
     constexpr int count = 4096;
     std::vector<float> samples(static_cast<size_t>(count));
@@ -320,6 +358,7 @@ int main() {
     checkVowelLikeWeakFundamental();
     checkNoisyVoicedVowel();
     checkShortGlissandoWindow();
+    checkWindowTelemetry();
     checkNoiseDoesNotLookHighlyConfident();
 
     std::vector<float> silence(4096, 0.0f);
