@@ -28,5 +28,11 @@ Todos os eventos usam relógio monotônico da sessão, unidade explícita, orige
 - noise_estimate_dbfs
 - input_latency_ms (quando mensurável)
 
+## Métricas experimentais de diagnóstico YIN
+- `window_rms`: RMS linear, após remoção da média, calculado sobre exatamente a janela analisada pelo YIN (1.0 = full scale).
+- `rms_dbfs`: RMS em dBFS do callback de captura; representa outro intervalo temporal e não deve ser comparado diretamente com `window_rms`.
+- `candidate_score`: pontuação do melhor candidato quando não há cruzamento do limiar; em quadros aceitos, é igual à confiança do mínimo selecionado. Valor entre 0 e 1.
+- Essas métricas são telemetria de diagnóstico; não alteram o limiar de produção nem devem ser usadas isoladamente como detector de voz.
+
 ## Regras
 Não converter silêncio em nota. Confidence não equivale à pontuação musical. Preservar timestamps originais para sincronização e comparação.
