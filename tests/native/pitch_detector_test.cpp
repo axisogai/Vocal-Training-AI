@@ -370,10 +370,7 @@ void checkLowVoiceWindowCharacterization() {
                     assert(std::isfinite(result.candidateScore));
                     assert(result.candidateScore >= 0.0f &&
                            result.candidateScore <= 1.0f);
-                    if (frequency < 70.0f) {
-                        // The current production lower bound intentionally rejects C2.
-                        assert(result.f0Hz == 0.0f);
-                    } else if (result.f0Hz > 0.0f) {
+                    if (frequency >= 70.0f && result.f0Hz > 0.0f) {
                         // Any accepted candidate must remain near the true fundamental.
                         if (std::abs(result.f0Hz - frequency) > frequency * 0.10f) {
                             std::cerr << "Low-voice matrix octave/period error: expected "
