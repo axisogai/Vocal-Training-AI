@@ -329,6 +329,68 @@ void checkNoiseDoesNotLookHighlyConfident() {
     // Noise may yield a candidate period, but must not look like a reliable voiced frame.
     assert(result.confidence < 0.55f);
 }
+
+void checkLowVoiceWindowCharacterization() {
+    // Diagnostic-only matrix: do not change production thresholds based on synthetic data.
+    // It characterizes low fundamentals across window lengths, vocal amplitudes and noise.
+    constexpr float frequencies[] = {65.4064f, 73.4162f, 82.4069f, 98.0f, 130.8128f};
+    constexpr float amplitudes[] = {0.015f, 0.03f, 0.06f};
+    constexpr float noiseAmplitudes[] = {0.0f, 0.005f, 0.015f};
+    constexpr uint32_t windowSizes[] = {2048, 4096, 6144};
+
+    std::cout << "LOW_VOICE_MATRIX frequency_hz amplitude noise window f0 score rms\n";
+    for (const uint32_t count : windowSizes) {
+        for (const float frequency : frequencies) {
+            for (const float amplitude : amplitudes) {
+                for (const float noiseAmplitude : noiseAmplitudes) {
+                    std::vector<float> samples(count);
+                    uint32_t state = 0x6D2B79F5u;
+                    float phase = 0.0f;
+                    for (uint32_t i = 0; i < count; ++i) {
+                        const float time = static_cast<float>(i) /
+                                           static_cast<float>(kSampleRate);
+                        const float voiced =
+                            amplitude * std::sin(phase) +
+                            amplitude * 0.45f * std::sin(2.0f * phase + 0.2f) +
+                            amplitude * 0.20f * std::sin(3.0f * phase + 0.5f);
+                        state = state * 1664525u + 1013904223u;
+                        const float unit =
+                            static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                            static_cast<float>(0x01000000u);
+                        const float noise = (unit * 2.0f - 1.0f) * noiseAmplitude;
+                        samples[i] = voiced + noise;
+                        phase += 2.0f * kPi * frequency /
+                                 static_cast<float>(kSampleRate);
+                        (void)time;
+                    }
+
+                    const auto result = PitchDetector::analyze(
+                        samples.data(), count, kSampleRate);
+                    assert(std::isfinite(result.windowRms));
+                    assert(std::isfinite(result.candidateScore));
+                    assert(result.candidateScore >= 0.0f &&
+                           result.candidateScore <= 1.0f);
+                    if (frequency < 70.0f) {
+                        // The current production lower bound intentionally rejects C2.
+                        assert(result.f0Hz == 0.0f);
+                    } else if (result.f0Hz > 0.0f) {
+                        // Any accepted candidate must remain near the true fundamental.
+                        if (std::abs(result.f0Hz - frequency) > frequency * 0.10f) {
+                            std::cerr << "Low-voice matrix octave/period error: expected "
+                                      << frequency << " Hz, got " << result.f0Hz << " Hz\n";
+                            std::abort();
+                        }
+                    }
+                    std::cout << frequency << ' ' << amplitude << ' '
+                              << noiseAmplitude << ' ' << count << ' '
+                              << result.f0Hz << ' ' << result.candidateScore << ' '
+                              << result.windowRms << '\n';
+                }
+            }
+        }
+    }
+}
+
 }
 
 int main() {
@@ -360,6 +422,7 @@ int main() {
     checkShortGlissandoWindow();
     checkWindowTelemetry();
     checkNoiseDoesNotLookHighlyConfident();
+    checkLowVoiceWindowCharacterization();
 
     std::vector<float> silence(4096, 0.0f);
     const auto silentResult = PitchDetector::analyze(
