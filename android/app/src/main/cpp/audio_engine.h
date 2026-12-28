@@ -16,6 +16,8 @@ public:
         float f0Hz;
         float cents;
         float confidence;
+        float candidateScore;
+        float windowRms;
         int32_t sampleRate;
         int32_t channelCount;
         bool clipping;
@@ -58,6 +60,8 @@ private:
     std::atomic<float> f0Hz_{0.0f};
     std::atomic<float> cents_{0.0f};
     std::atomic<float> confidence_{0.0f};
+    std::atomic<float> candidateScore_{0.0f};
+    std::atomic<float> windowRms_{0.0f};
     std::atomic<int32_t> sampleRate_{0};
     std::atomic<int32_t> channelCount_{0};
     std::atomic<bool> clipping_{false};

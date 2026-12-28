@@ -12,8 +12,14 @@ constexpr float kYinThreshold = 0.15f;
 }
 
 PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32_t rate) {
+    return analyzeWithThreshold(samples, count, rate, kYinThreshold);
+}
+
+PitchEstimate PitchDetector::analyzeWithThreshold(
+    const float* samples, uint32_t count, int32_t rate, float threshold) {
     PitchEstimate result;
-    if (samples == nullptr || rate <= 0 || count < 512) return result;
+    if (samples == nullptr || rate <= 0 || count < 512 ||
+        !std::isfinite(threshold) || threshold <= 0.0f || threshold >= 1.0f) return result;
 
     float mean = 0.0f;
     for (uint32_t i = 0; i < count; ++i) {
@@ -27,6 +33,7 @@ PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32
         const float value = samples[i] - mean;
         energy += value * value;
     }
+    result.windowRms = std::sqrt(energy / static_cast<float>(count));
     if (energy / static_cast<float>(count) < 1.0e-7f) return result;
 
     const int minLag = std::max(2, static_cast<int>(rate / kMaxFrequency));
@@ -59,7 +66,7 @@ PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32
 
     int selectedLag = 0;
     for (int lag = minLag; lag <= maxLag; ++lag) {
-        if (normalizedDifference[static_cast<size_t>(lag)] < kYinThreshold) {
+        if (normalizedDifference[static_cast<size_t>(lag)] < threshold) {
             selectedLag = lag;
             while (selectedLag < maxLag &&
                    normalizedDifference[static_cast<size_t>(selectedLag + 1)] <
@@ -79,7 +86,9 @@ PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32
                 selectedLag = lag;
             }
         }
-        result.confidence = std::clamp(1.0f - best, 0.0f, 1.0f);
+        result.candidateScore = std::clamp(1.0f - best, 0.0f, 1.0f);
+        // A rejected candidate is not a detected pitch and must not expose confidence.
+        result.confidence = 0.0f;
         return result;
     }
 
@@ -96,5 +105,6 @@ PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32
     const float midi = 69.0f + 12.0f * std::log2(result.f0Hz / 440.0f);
     result.cents = (midi - std::round(midi)) * 100.0f;
     result.confidence = std::clamp(1.0f - center, 0.0f, 1.0f);
+    result.candidateScore = result.confidence;
     return result;
 }
