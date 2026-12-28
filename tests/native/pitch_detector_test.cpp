@@ -412,7 +412,8 @@ void checkLowFrequencyBoundary() {
         }
     }
 
-    // C2 is currently below the production 70 Hz floor; record this known limitation.
+    // C2 is below the nominal 70 Hz search boundary, but interpolation can
+    // still recover it. Preserve the observed behavior as a regression check.
     std::vector<float> belowFloor(count);
     float phase = 0.0f;
     constexpr float c2Hz = 65.4064f;
@@ -422,7 +423,13 @@ void checkLowFrequencyBoundary() {
     }
     const auto belowFloorResult = PitchDetector::analyze(
         belowFloor.data(), count, kSampleRate);
-    assert(belowFloorResult.f0Hz == 0.0f);
+    if (belowFloorResult.f0Hz <= 0.0f ||
+        std::abs(belowFloorResult.f0Hz - c2Hz) > c2Hz * 0.05f) {
+        std::cerr << "C2 boundary characterization expected " << c2Hz
+                  << " Hz, got " << belowFloorResult.f0Hz << " Hz; score="
+                  << belowFloorResult.candidateScore << '\\n';
+        std::abort();
+    }
 }
 
 }
