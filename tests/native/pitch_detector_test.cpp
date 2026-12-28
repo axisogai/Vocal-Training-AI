@@ -464,7 +464,7 @@ int main() {
     checkWindowTelemetry();
     checkNoiseDoesNotLookHighlyConfident();
     checkLowVoiceWindowCharacterization();
-    checkLowFrequencyBoundary();
+    checkLowFrequencyBoundary();\n    checkHighEnergyVocalInstabilityCharacterization();
 
     std::vector<float> silence(4096, 0.0f);
     const auto silentResult = PitchDetector::analyze(
