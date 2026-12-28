@@ -388,6 +388,43 @@ void checkLowVoiceWindowCharacterization() {
     }
 }
 
+
+void checkLowFrequencyBoundary() {
+    constexpr uint32_t count = 6144;
+    for (const float frequency : {73.4162f, 82.4069f, 98.0f, 130.8128f}) {
+        std::vector<float> samples(count);
+        float phase = 0.0f;
+        for (uint32_t i = 0; i < count; ++i) {
+            samples[i] =
+                0.03f * std::sin(phase) +
+                0.0135f * std::sin(2.0f * phase + 0.2f) +
+                0.006f * std::sin(3.0f * phase + 0.5f);
+            phase += 2.0f * kPi * frequency / static_cast<float>(kSampleRate);
+        }
+        const auto result = PitchDetector::analyze(
+            samples.data(), count, kSampleRate);
+        if (result.f0Hz <= 0.0f ||
+            std::abs(result.f0Hz - frequency) > frequency * 0.05f) {
+            std::cerr << "Low-frequency voiced tone expected " << frequency
+                      << " Hz, got " << result.f0Hz << " Hz; score="
+                      << result.candidateScore << " rms=" << result.windowRms << '\n';
+            std::abort();
+        }
+    }
+
+    // C2 is currently below the production 70 Hz floor; record this known limitation.
+    std::vector<float> belowFloor(count);
+    float phase = 0.0f;
+    constexpr float c2Hz = 65.4064f;
+    for (uint32_t i = 0; i < count; ++i) {
+        belowFloor[i] = 0.03f * std::sin(phase);
+        phase += 2.0f * kPi * c2Hz / static_cast<float>(kSampleRate);
+    }
+    const auto belowFloorResult = PitchDetector::analyze(
+        belowFloor.data(), count, kSampleRate);
+    assert(belowFloorResult.f0Hz == 0.0f);
+}
+
 }
 
 int main() {
@@ -420,6 +457,7 @@ int main() {
     checkWindowTelemetry();
     checkNoiseDoesNotLookHighlyConfident();
     checkLowVoiceWindowCharacterization();
+    checkLowFrequencyBoundary();
 
     std::vector<float> silence(4096, 0.0f);
     const auto silentResult = PitchDetector::analyze(
