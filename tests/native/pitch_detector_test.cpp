@@ -223,7 +223,7 @@ void checkVowelLikeWeakFundamental() {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
         std::cerr << "Weak-fundamental vowel expected " << fundamental
-                  << " Hz, got " << result.f0Hz << " Hz\\n";
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -248,7 +248,7 @@ void checkNoisyVoicedVowel() {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
         std::cerr << "Noisy voiced vowel expected " << fundamental
-                  << " Hz, got " << result.f0Hz << " Hz\\n";
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -271,7 +271,7 @@ void checkShortGlissandoWindow() {
     // Either a plausible pitch in the sweep or a rejection is safer than an octave error.
     if (result.f0Hz > 0.0f &&
         (result.f0Hz < startHz * 0.90f || result.f0Hz > endHz * 1.10f)) {
-        std::cerr << "Glissando produced implausible pitch " << result.f0Hz << " Hz\\n";
+        std::cerr << "Glissando produced implausible pitch " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -427,7 +427,7 @@ void checkLowFrequencyBoundary() {
         std::abs(belowFloorResult.f0Hz - c2Hz) > c2Hz * 0.05f) {
         std::cerr << "C2 boundary characterization expected " << c2Hz
                   << " Hz, got " << belowFloorResult.f0Hz << " Hz; score="
-                  << belowFloorResult.candidateScore << '\\n';
+                  << belowFloorResult.candidateScore << '\n';
         std::abort();
     }
 }
@@ -464,7 +464,8 @@ int main() {
     checkWindowTelemetry();
     checkNoiseDoesNotLookHighlyConfident();
     checkLowVoiceWindowCharacterization();
-    checkLowFrequencyBoundary();\n    checkHighEnergyVocalInstabilityCharacterization();
+    checkLowFrequencyBoundary();
+    checkHighEnergyVocalInstabilityCharacterization();
 
     std::vector<float> silence(4096, 0.0f);
     const auto silentResult = PitchDetector::analyze(
