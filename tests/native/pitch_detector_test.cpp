@@ -223,7 +223,7 @@ void checkVowelLikeWeakFundamental() {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
         std::cerr << "Weak-fundamental vowel expected " << fundamental
-                  << " Hz, got " << result.f0Hz << " Hz\\n";
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -248,7 +248,7 @@ void checkNoisyVoicedVowel() {
         samples.data(), static_cast<uint32_t>(samples.size()), kSampleRate);
     if (result.f0Hz <= 0.0f || std::abs(result.f0Hz - fundamental) > 5.0f) {
         std::cerr << "Noisy voiced vowel expected " << fundamental
-                  << " Hz, got " << result.f0Hz << " Hz\\n";
+                  << " Hz, got " << result.f0Hz << " Hz\n";
         std::abort();
     }
 }
@@ -271,8 +271,46 @@ void checkShortGlissandoWindow() {
     // Either a plausible pitch in the sweep or a rejection is safer than an octave error.
     if (result.f0Hz > 0.0f &&
         (result.f0Hz < startHz * 0.90f || result.f0Hz > endHz * 1.10f)) {
-        std::cerr << "Glissando produced implausible pitch " << result.f0Hz << " Hz\\n";
+        std::cerr << "Glissando produced implausible pitch " << result.f0Hz << " Hz\n";
         std::abort();
+    }
+}
+
+void checkWindowTelemetry() {
+    auto voiced = sine(220.0f, kSampleRate, 4096);
+    const auto voicedResult = PitchDetector::analyze(
+        voiced.data(), static_cast<uint32_t>(voiced.size()), kSampleRate);
+    assert(voicedResult.f0Hz > 0.0f);
+    assert(std::abs(voicedResult.candidateScore - voicedResult.confidence) < 1.0e-6f);
+
+    float mean = 0.0f;
+    for (float sample : voiced) mean += sample;
+    mean /= static_cast<float>(voiced.size());
+    float energy = 0.0f;
+    for (float sample : voiced) {
+        const float centered = sample - mean;
+        energy += centered * centered;
+    }
+    const float expectedRms = std::sqrt(energy / static_cast<float>(voiced.size()));
+    assert(std::abs(voicedResult.windowRms - expectedRms) < 1.0e-6f);
+
+    std::vector<float> noise(4096);
+    uint32_t state = 0x12345678u;
+    for (float& sample : noise) {
+        state = state * 1664525u + 1013904223u;
+        const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                           static_cast<float>(0x01000000u);
+        sample = (unit * 2.0f - 1.0f) * 0.25f;
+    }
+    const auto noiseResult = PitchDetector::analyze(
+        noise.data(), static_cast<uint32_t>(noise.size()), kSampleRate);
+    assert(std::isfinite(noiseResult.windowRms) && noiseResult.windowRms > 0.0f);
+    assert(std::isfinite(noiseResult.candidateScore));
+    assert(noiseResult.candidateScore >= 0.0f && noiseResult.candidateScore <= 1.0f);
+    if (noiseResult.f0Hz > 0.0f) {
+        assert(std::abs(noiseResult.candidateScore - noiseResult.confidence) < 1.0e-6f);
+    } else {
+        assert(noiseResult.confidence == 0.0f);
     }
 }
 
@@ -291,6 +329,154 @@ void checkNoiseDoesNotLookHighlyConfident() {
     // Noise may yield a candidate period, but must not look like a reliable voiced frame.
     assert(result.confidence < 0.55f);
 }
+
+void checkLowVoiceWindowCharacterization() {
+    // Diagnostic-only matrix: do not change production thresholds based on synthetic data.
+    // It characterizes low fundamentals across window lengths, vocal amplitudes and noise.
+    constexpr float frequencies[] = {65.4064f, 73.4162f, 82.4069f, 98.0f, 130.8128f};
+    constexpr float amplitudes[] = {0.015f, 0.03f, 0.06f};
+    constexpr float noiseAmplitudes[] = {0.0f, 0.005f, 0.015f};
+    constexpr uint32_t windowSizes[] = {2048, 4096, 6144};
+
+    std::cout << "LOW_VOICE_MATRIX frequency_hz amplitude noise window f0 score rms\n";
+    for (const uint32_t count : windowSizes) {
+        for (const float frequency : frequencies) {
+            for (const float amplitude : amplitudes) {
+                for (const float noiseAmplitude : noiseAmplitudes) {
+                    std::vector<float> samples(count);
+                    uint32_t state = 0x6D2B79F5u;
+                    float phase = 0.0f;
+                    for (uint32_t i = 0; i < count; ++i) {
+                        const float time = static_cast<float>(i) /
+                                           static_cast<float>(kSampleRate);
+                        const float voiced =
+                            amplitude * std::sin(phase) +
+                            amplitude * 0.45f * std::sin(2.0f * phase + 0.2f) +
+                            amplitude * 0.20f * std::sin(3.0f * phase + 0.5f);
+                        state = state * 1664525u + 1013904223u;
+                        const float unit =
+                            static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                            static_cast<float>(0x01000000u);
+                        const float noise = (unit * 2.0f - 1.0f) * noiseAmplitude;
+                        samples[i] = voiced + noise;
+                        phase += 2.0f * kPi * frequency /
+                                 static_cast<float>(kSampleRate);
+                        (void)time;
+                    }
+
+                    const auto result = PitchDetector::analyze(
+                        samples.data(), count, kSampleRate);
+                    assert(std::isfinite(result.windowRms));
+                    assert(std::isfinite(result.candidateScore));
+                    assert(result.candidateScore >= 0.0f &&
+                           result.candidateScore <= 1.0f);
+                    if (frequency >= 70.0f && result.f0Hz > 0.0f) {
+                        // Any accepted candidate must remain near the true fundamental.
+                        if (std::abs(result.f0Hz - frequency) > frequency * 0.10f) {
+                            std::cerr << "Low-voice matrix octave/period error: expected "
+                                      << frequency << " Hz, got " << result.f0Hz << " Hz\n";
+                            std::abort();
+                        }
+                    }
+                    std::cout << frequency << ' ' << amplitude << ' '
+                              << noiseAmplitude << ' ' << count << ' '
+                              << result.f0Hz << ' ' << result.candidateScore << ' '
+                              << result.windowRms << '\n';
+                }
+            }
+        }
+    }
+}
+
+
+void checkLowFrequencyBoundary() {
+    constexpr uint32_t count = 6144;
+    for (const float frequency : {73.4162f, 82.4069f, 98.0f, 130.8128f}) {
+        std::vector<float> samples(count);
+        float phase = 0.0f;
+        for (uint32_t i = 0; i < count; ++i) {
+            samples[i] =
+                0.03f * std::sin(phase) +
+                0.0135f * std::sin(2.0f * phase + 0.2f) +
+                0.006f * std::sin(3.0f * phase + 0.5f);
+            phase += 2.0f * kPi * frequency / static_cast<float>(kSampleRate);
+        }
+        const auto result = PitchDetector::analyze(
+            samples.data(), count, kSampleRate);
+        if (result.f0Hz <= 0.0f ||
+            std::abs(result.f0Hz - frequency) > frequency * 0.05f) {
+            std::cerr << "Low-frequency voiced tone expected " << frequency
+                      << " Hz, got " << result.f0Hz << " Hz; score="
+                      << result.candidateScore << " rms=" << result.windowRms << '\n';
+            std::abort();
+        }
+    }
+
+    // C2 is below the nominal 70 Hz search boundary, but interpolation can
+    // still recover it. Preserve the observed behavior as a regression check.
+    std::vector<float> belowFloor(count);
+    float phase = 0.0f;
+    constexpr float c2Hz = 65.4064f;
+    for (uint32_t i = 0; i < count; ++i) {
+        belowFloor[i] = 0.03f * std::sin(phase);
+        phase += 2.0f * kPi * c2Hz / static_cast<float>(kSampleRate);
+    }
+    const auto belowFloorResult = PitchDetector::analyze(
+        belowFloor.data(), count, kSampleRate);
+    if (belowFloorResult.f0Hz <= 0.0f ||
+        std::abs(belowFloorResult.f0Hz - c2Hz) > c2Hz * 0.05f) {
+        std::cerr << "C2 boundary characterization expected " << c2Hz
+                  << " Hz, got " << belowFloorResult.f0Hz << " Hz; score="
+                  << belowFloorResult.candidateScore << '\n';
+        std::abort();
+    }
+}
+
+
+void checkHighEnergyVocalInstabilityCharacterization() {
+    constexpr float frequencies[] = {82.4069f, 98.0f, 130.8128f, 196.0f};
+    constexpr float vibratoDepths[] = {0.02f, 0.05f, 0.10f};
+    constexpr float noiseAmplitudes[] = {0.0f, 0.04f, 0.08f};
+    constexpr uint32_t count = 4096;
+    std::cout << "HIGH_ENERGY_VOCAL_MATRIX frequency vibrato noise f0 score rms\\n";
+    for (float frequency : frequencies) {
+        for (float depth : vibratoDepths) {
+            for (float noiseAmplitude : noiseAmplitudes) {
+                std::vector<float> samples(count);
+                uint32_t state = 0x31415926u;
+                float phase = 0.0f;
+                for (uint32_t i = 0; i < count; ++i) {
+                    const float t = static_cast<float>(i) / static_cast<float>(kSampleRate);
+                    const float instantaneous = frequency *
+                        (1.0f + depth * std::sin(2.0f * kPi * 5.5f * t));
+                    phase += 2.0f * kPi * instantaneous / static_cast<float>(kSampleRate);
+                    state = state * 1664525u + 1013904223u;
+                    const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                                       static_cast<float>(0x01000000u);
+                    const float noise = (unit * 2.0f - 1.0f) * noiseAmplitude;
+                    samples[i] = 0.24f * std::sin(phase) +
+                                 0.12f * std::sin(2.0f * phase + 0.2f) +
+                                 0.06f * std::sin(3.0f * phase + 0.5f) + noise;
+                }
+                const auto result = PitchDetector::analyze(samples.data(), count, kSampleRate);
+                assert(std::isfinite(result.windowRms));
+                assert(std::isfinite(result.candidateScore));
+                assert(result.candidateScore >= 0.0f && result.candidateScore <= 1.0f);
+                assert(result.windowRms > 0.10f);
+                if (result.f0Hz > 0.0f) {
+                    assert(std::abs(result.f0Hz - frequency) <= frequency * 0.25f);
+                    assert(std::abs(result.candidateScore - result.confidence) < 1.0e-6f);
+                } else {
+                    assert(result.confidence == 0.0f);
+                }
+                std::cout << frequency << ' ' << depth << ' ' << noiseAmplitude << ' '
+                          << result.f0Hz << ' ' << result.candidateScore << ' '
+                          << result.windowRms << '\\n';
+            }
+        }
+    }
+}
+
 }
 
 int main() {
@@ -320,7 +506,11 @@ int main() {
     checkVowelLikeWeakFundamental();
     checkNoisyVoicedVowel();
     checkShortGlissandoWindow();
+    checkWindowTelemetry();
     checkNoiseDoesNotLookHighlyConfident();
+    checkLowVoiceWindowCharacterization();
+    checkLowFrequencyBoundary();
+    checkHighEnergyVocalInstabilityCharacterization();
 
     std::vector<float> silence(4096, 0.0f);
     const auto silentResult = PitchDetector::analyze(

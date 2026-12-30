@@ -27,6 +27,7 @@ PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32
         const float value = samples[i] - mean;
         energy += value * value;
     }
+    result.windowRms = std::sqrt(energy / static_cast<float>(count));
     if (energy / static_cast<float>(count) < 1.0e-7f) return result;
 
     const int minLag = std::max(2, static_cast<int>(rate / kMaxFrequency));
@@ -79,7 +80,9 @@ PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32
                 selectedLag = lag;
             }
         }
-        result.confidence = std::clamp(1.0f - best, 0.0f, 1.0f);
+        result.candidateScore = std::clamp(1.0f - best, 0.0f, 1.0f);
+        // A rejected candidate is not a detected pitch and must not expose confidence.
+        result.confidence = 0.0f;
         return result;
     }
 
@@ -96,5 +99,6 @@ PitchEstimate PitchDetector::analyze(const float* samples, uint32_t count, int32
     const float midi = 69.0f + 12.0f * std::log2(result.f0Hz / 440.0f);
     result.cents = (midi - std::round(midi)) * 100.0f;
     result.confidence = std::clamp(1.0f - center, 0.0f, 1.0f);
+    result.candidateScore = result.confidence;
     return result;
 }
