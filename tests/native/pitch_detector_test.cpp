@@ -432,6 +432,51 @@ void checkLowFrequencyBoundary() {
     }
 }
 
+
+void checkHighEnergyVocalInstabilityCharacterization() {
+    constexpr float frequencies[] = {82.4069f, 98.0f, 130.8128f, 196.0f};
+    constexpr float vibratoDepths[] = {0.02f, 0.05f, 0.10f};
+    constexpr float noiseAmplitudes[] = {0.0f, 0.04f, 0.08f};
+    constexpr uint32_t count = 4096;
+    std::cout << "HIGH_ENERGY_VOCAL_MATRIX frequency vibrato noise f0 score rms\\n";
+    for (float frequency : frequencies) {
+        for (float depth : vibratoDepths) {
+            for (float noiseAmplitude : noiseAmplitudes) {
+                std::vector<float> samples(count);
+                uint32_t state = 0x31415926u;
+                float phase = 0.0f;
+                for (uint32_t i = 0; i < count; ++i) {
+                    const float t = static_cast<float>(i) / static_cast<float>(kSampleRate);
+                    const float instantaneous = frequency *
+                        (1.0f + depth * std::sin(2.0f * kPi * 5.5f * t));
+                    phase += 2.0f * kPi * instantaneous / static_cast<float>(kSampleRate);
+                    state = state * 1664525u + 1013904223u;
+                    const float unit = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                                       static_cast<float>(0x01000000u);
+                    const float noise = (unit * 2.0f - 1.0f) * noiseAmplitude;
+                    samples[i] = 0.24f * std::sin(phase) +
+                                 0.12f * std::sin(2.0f * phase + 0.2f) +
+                                 0.06f * std::sin(3.0f * phase + 0.5f) + noise;
+                }
+                const auto result = PitchDetector::analyze(samples.data(), count, kSampleRate);
+                assert(std::isfinite(result.windowRms));
+                assert(std::isfinite(result.candidateScore));
+                assert(result.candidateScore >= 0.0f && result.candidateScore <= 1.0f);
+                assert(result.windowRms > 0.10f);
+                if (result.f0Hz > 0.0f) {
+                    assert(std::abs(result.f0Hz - frequency) <= frequency * 0.25f);
+                    assert(std::abs(result.candidateScore - result.confidence) < 1.0e-6f);
+                } else {
+                    assert(result.confidence == 0.0f);
+                }
+                std::cout << frequency << ' ' << depth << ' ' << noiseAmplitude << ' '
+                          << result.f0Hz << ' ' << result.candidateScore << ' '
+                          << result.windowRms << '\\n';
+            }
+        }
+    }
+}
+
 }
 
 int main() {
